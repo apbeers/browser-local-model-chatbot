@@ -8,6 +8,16 @@ import { touchModel } from "./retention.js";
 import * as memory from "./memory.js";
 import * as timeline from "./timeline.js";
 
+// WebLLM accepts one system message, and only as the first message. Project
+// instructions, document passages, chat summaries and tool notes can each add
+// one, so they're merged (in order) into a single system message at the front.
+export function mergeSystem(messages) {
+  const sys = messages.filter((m) => m.role === "system" && m.content);
+  if (sys.length <= 1 && (!sys.length || messages[0] === sys[0])) return messages;
+  const rest = messages.filter((m) => m.role !== "system");
+  return [{ role: "system", content: sys.map((m) => m.content).join("\n\n---\n\n") }, ...rest];
+}
+
 // Messages that mean the GPU dropped the model (usually out of memory).
 export const GPU_LOST = /device (was )?lost|GPUDevice|Instance (reference|dropped)|external Instance|already been disposed|out of memory|OutOfMemory|allocation failed/i;
 
@@ -251,7 +261,7 @@ export class LLM extends EventTarget {
     if (this.worker) this.worker.postMessage({ __gpuMemResetPeak: true }); // measure this reply's peak
     this.setState("generating");
     this.interrupted = false;
-    let msgs = messages;
+    let msgs = mergeSystem(messages);
     let dropped = 0;
     for (let attempt = 0; ; attempt++) {
       try {

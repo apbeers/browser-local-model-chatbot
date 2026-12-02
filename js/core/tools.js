@@ -137,6 +137,67 @@ async function notes() {
 
 const WMO = { 0: "clear", 1: "mostly clear", 2: "partly cloudy", 3: "overcast", 45: "fog", 48: "fog", 51: "light drizzle", 53: "drizzle", 55: "heavy drizzle", 61: "light rain", 63: "rain", 65: "heavy rain", 71: "light snow", 73: "snow", 75: "heavy snow", 80: "rain showers", 81: "rain showers", 82: "violent rain showers", 95: "thunderstorm", 96: "thunderstorm with hail", 99: "thunderstorm with hail" };
 
+// ---------- news ----------
+// 1. GDELT (worldwide news index, updated every 15 minutes): newest English
+//    articles matching the query from the last 3 days.
+// 2. If GDELT can't be reached from the browser: Wikipedia's "Current events"
+//    pages for the last two days (world headlines), filtered by the query.
+const ago = (ms) => {
+  const h = Math.round(ms / 3600000);
+  return h < 1 ? "just now" : h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`;
+};
+async function gdelt(q) {
+  const url = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(`${q} sourcelang:english`)}&mode=artlist&maxrecords=12&format=json&sort=datedesc&timespan=3d`;
+  const r = await getJSON(url);
+  const seen = new Set();
+  const items = (r.articles || []).filter((a) => {
+    const k = (a.title || "").toLowerCase().slice(0, 60);
+    if (!a.title || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  if (!items.length) return null;
+  return items.slice(0, 8).map((a) => {
+    const d = a.seendate ? new Date(a.seendate.replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/, "$1-$2-$3T$4:$5:$6Z")) : null;
+    return `- ${a.title} (${a.domain}${d && !isNaN(d) ? ", " + ago(Date.now() - d) : ""}) ${a.url}`;
+  }).join("\n");
+}
+async function currentEvents(q) {
+  const words = (q.toLowerCase().match(/[a-z0-9]+/g) || []).filter((w) => w.length > 2);
+  const lines = [];
+  for (let back = 0; back < 2; back++) {
+    const d = new Date(Date.now() - back * 86400000);
+    const page = `Portal:Current events/${d.getUTCFullYear()} ${d.toLocaleString("en-US", { month: "long", timeZone: "UTC" })} ${d.getUTCDate()}`;
+    try {
+      const r = await getJSON(`https://en.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&origin=*&prop=text&page=${encodeURIComponent(page)}`);
+      if (!r.parse) continue;
+      const doc = new DOMParser().parseFromString(r.parse.text, "text/html");
+      for (const li of doc.querySelectorAll("li")) {
+        if (li.querySelector("li")) continue; // only the innermost items are headlines
+        const text = li.textContent.replace(/\[\d+\]/g, "").replace(/\s+/g, " ").trim();
+        if (text.length > 40) lines.push({ text, day: d.toISOString().slice(0, 10) });
+      }
+    } catch {
+      /* try the next day */
+    }
+  }
+  if (!lines.length) return null;
+  const hits = words.length ? lines.filter((l) => words.some((w) => l.text.toLowerCase().includes(w))) : lines;
+  const list = (hits.length ? hits : lines).slice(0, 10).map((l) => `- ${l.day}: ${l.text}`).join("\n");
+  return `${hits.length || !words.length ? "" : `No world headlines mention "${q}". Top world headlines instead:\n`}${list}\n(Source: Wikipedia, Current events, https://en.wikipedia.org/wiki/Portal:Current_events)`;
+}
+async function news(q) {
+  q = q.trim() || "world";
+  try {
+    const g = await gdelt(q);
+    if (g) return `Newest articles about "${q}" (GDELT news index):\n${g}`;
+  } catch {
+    /* blocked or rate-limited: fall back */
+  }
+  const w = await currentEvents(q);
+  return w || "Couldn't reach a news source right now.";
+}
+
 export const TOOLS = [
   { name: "calculator", input: "a math expression, e.g. (12.5*4)+sqrt(16)", description: "exact arithmetic and math functions", network: false, private: false, run: async (x) => String(+calc(x).toPrecision(12)) },
   {
@@ -222,9 +283,17 @@ export const TOOLS = [
     },
   },
   {
+    name: "news",
+    input: "a place or topic, e.g. Dallas or electric cars",
+    description: "recent news headlines (last few days) about a place, person or topic",
+    network: true,
+    private: false,
+    run: async (q) => news(q),
+  },
+  {
     name: "hacker_news",
     input: "a topic, or leave empty for the front page",
-    description: "tech news headlines from Hacker News",
+    description: "tech and startup stories from Hacker News (not general or local news)",
     network: true,
     private: false,
     run: async (q) => {
@@ -258,6 +327,8 @@ export const TOOLS = [
     },
   },
 ];
+
+const today = () => new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
 
 // mode: "off" | "offline" | "web". Returns the tools allowed in that mode.
 export function available(mode, { includePrivate = true } = {}) {
@@ -301,9 +372,9 @@ export async function runToolLoop(llm, history, { mode, onStep = () => {}, signa
         {
           role: "system",
           content:
-            `You decide whether a tool is needed before answering. Tools:\n${list}\n\n` +
+            `Today is ${today()}. You decide whether a tool is needed before answering. Tools:\n${list}\n\n` +
             `Reply with JSON {"tool": name, "input": text}. Use a tool for facts you don't know for sure, current information, ` +
-            `exact math, or the user's own notes and chats. Use "none" when you can answer well already` +
+            `news or anything about "today" or "latest", exact math, or the user's own notes and chats. Use "none" when you can answer well already` +
             (calls.length ? " or when the results below are enough." : "."),
         },
         { role: "user", content: `Question: ${question}${done ? `\n\nTool results so far:\n${done}` : ""}` },
@@ -324,11 +395,19 @@ export async function runToolLoop(llm, history, { mode, onStep = () => {}, signa
     onStep({ tool: pick.tool, input: pick.input, status: "done", result });
   }
   if (!calls.length) return { messages: history, calls };
+  // The results go in the last user turn, clearly marked as coming from the app
+  // (small models otherwise think the user wrote them), with the question last.
   const info = calls.map((c) => `[${c.tool}: ${c.input}]\n${c.result}`).join("\n\n");
-  const messages = history.slice(0, -1).concat({
-    role: "user",
-    content: `${question}\n\n---\nInformation from tools (use it in your answer; mention sources with links when there are any):\n${info}`,
-  });
+  const messages = history.slice(0, -1).concat(
+    {
+      role: "system",
+      content: `Today is ${today()}. To answer the user's next message, the app looked things up with tools. The results are included in that message; the user didn't write them. Answer from them, mention the specific items (with their links) that answer the question, and say plainly if they don't answer it.`,
+    },
+    {
+      role: "user",
+      content: `(Results the app just looked up, not written by me:)\n${info}\n\n---\nMy question: ${question}`,
+    },
+  );
   return { messages, calls };
 }
 
