@@ -275,6 +275,13 @@ svg {
   background: rgba(0, 0, 0, 0.4);
   z-index: 30;
 }
+/* The drawer and its scrim exist only on narrow screens. A foldable unfolded
+   (or a phone turned) while the drawer was open must not stay dimmed. */
+@media (min-width: 821px) {
+  .scrim {
+    display: none !important;
+  }
+}
 
 .main {
   flex: 1;

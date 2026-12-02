@@ -88,3 +88,8 @@ export function setSidebar(open) {
   state.els.app.classList.toggle("sidebar-open", open);
   state.els.scrim.hidden = !open;
 }
+
+// Foldables and rotation: going from the phone layout to the wide one closes the
+// drawer, so folding back later doesn't reopen it over the page.
+const wideMQ = matchMedia("(min-width: 821px)");
+wideMQ.addEventListener("change", (e) => e.matches && state.els && state.els.app && setSidebar(false));
