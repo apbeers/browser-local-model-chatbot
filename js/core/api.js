@@ -26,6 +26,7 @@ import * as usage from "./usage.js";
 import * as storage from "./storage.js";
 import * as memory from "./memory.js";
 import * as gpuProbe from "./gpu-probe.js";
+import * as chatImages from "./chat-images.js";
 import * as timeline from "./timeline.js";
 import * as install from "./install.js";
 import * as device from "./device.js";
@@ -80,6 +81,8 @@ export const app = {
   storage,
   /** GPU memory sharing between windows: budgetMB(), estimateMB(model, ctx), loadedElsewhere(). */
   memory,
+  /** Images on chat messages (vision models): prepare(file), save(chatId, img), displayUrl(chatId, id), toModelMessages(chatId, messages, {vision}). */
+  chatImages,
   /** Measures this device's real GPU memory limit: measure({onProgress, signal}), result(), usableMB(), clearResult(), STOP_REASONS. */
   gpuProbe,
   /** Memory/crash timeline: read({from, to}), lastCrash(), logCrash(kind, msg), clear(). */

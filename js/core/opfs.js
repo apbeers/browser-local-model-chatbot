@@ -71,6 +71,19 @@ export function writeText(path, text) {
   });
 }
 
+// Binary files (images): a Blob, written like text.
+export const writeBlob = (path, blob) => writeText(path, blob);
+
+// Returns the File, or null when it doesn't exist.
+export async function readFile(path) {
+  try {
+    return await (await getFileHandle(path, false)).getFile();
+  } catch (err) {
+    if (err && (err.name === "NotFoundError" || err.name === "TypeError")) return null;
+    throw err;
+  }
+}
+
 export function writeJSON(path, value) {
   return writeText(path, JSON.stringify(value));
 }

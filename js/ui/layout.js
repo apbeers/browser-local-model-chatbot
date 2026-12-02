@@ -1,6 +1,6 @@
 // Builds the page skeleton inside #root and stores the important elements in
 // state.els so other UI files can find them: state.els.messages, .prompt, ...
-import { h } from "./dom.js";
+import { h, icons } from "./dom.js";
 import { state } from "./state.js";
 
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -61,10 +61,15 @@ export function buildLayout(root) {
     h("option", { value: "offline" }, "Offline tools"),
     h("option", { value: "web" }, "Tools + web"),
   );
+  // Images for vision models (shown only when the selected model reads images).
+  e.attachBtn = h("button", { class: "attach-btn", type: "button", "aria-label": "Attach an image", title: "Attach an image", hidden: true, html: icons.image });
+  e.fileInput = h("input", { type: "file", accept: "image/*", hidden: true, "aria-hidden": "true", tabindex: "-1" });
+  e.attachTray = h("div", { class: "attach-tray", hidden: true });
   e.composer = h(
     "form",
     { class: "composer", autocomplete: "off" },
-    h("div", { class: "composer-inner" }, e.toolsSelect, e.prompt, e.sendBtn),
+    e.attachTray,
+    h("div", { class: "composer-inner" }, e.toolsSelect, e.attachBtn, e.prompt, e.sendBtn, e.fileInput),
     h("div", { class: "composer-hint" }, "Runs entirely on this device. Nothing leaves your browser."),
   );
 

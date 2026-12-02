@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-26T12:27:42.611Z",
+ "generatedAt": "2026-12-02T02:16:50.506Z",
  "webllm": "0.2.89",
  "quick": [
   {
@@ -402,6 +402,36 @@
    "params": 8.2,
    "reasoning": true,
    "bytes": 4626222291
+  },
+  {
+   "id": "Phi-3.5-vision-instruct-q4f16_1-MLC",
+   "hfRepo": "mlc-ai/Phi-3.5-vision-instruct-q4f16_1-MLC",
+   "lib": "https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/Phi-3.5-vision-instruct-q4f16_1_cs4k-webgpu.wasm",
+   "quant": "q4f16_1",
+   "requiresF16": true,
+   "vramMB": 4522,
+   "contextWindow": 4096,
+   "lowResource": false,
+   "vision": true,
+   "label": "Phi-3.5 Vision",
+   "family": "Phi",
+   "params": 4.2,
+   "bytes": 2778739528
+  },
+  {
+   "id": "Phi-3.5-vision-instruct-q4f32_1-MLC",
+   "hfRepo": "mlc-ai/Phi-3.5-vision-instruct-q4f32_1-MLC",
+   "lib": "https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/Phi-3.5-vision-instruct-q4f32_1_cs4k-webgpu.wasm",
+   "quant": "q4f32_1",
+   "requiresF16": false,
+   "vramMB": 7051,
+   "contextWindow": 4096,
+   "lowResource": false,
+   "vision": true,
+   "label": "Phi-3.5 Vision (f32)",
+   "family": "Phi",
+   "params": 4.2,
+   "bytes": 2778612729
   }
  ],
  "more": [
@@ -1294,18 +1324,6 @@
    "bytes": null
   },
   {
-   "id": "Phi-3.5-vision-instruct-q4f16_1-MLC",
-   "hfRepo": "mlc-ai/Phi-3.5-vision-instruct-q4f16_1-MLC",
-   "lib": "https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/Phi-3.5-vision-instruct-q4f16_1_cs4k-webgpu.wasm",
-   "quant": "q4f16_1",
-   "requiresF16": true,
-   "vramMB": 4522,
-   "contextWindow": 4096,
-   "lowResource": false,
-   "label": "Phi-3.5-vision-instruct-q4f16_1",
-   "bytes": null
-  },
-  {
    "id": "Mistral-7B-Instruct-v0.2-q4f16_1-MLC",
    "hfRepo": "mlc-ai/Mistral-7B-Instruct-v0.2-q4f16_1-MLC",
    "lib": "https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/Mistral-7B-Instruct-v0.3-q4f16_1_cs1k-webgpu.wasm",
@@ -1699,18 +1717,6 @@
    "contextWindow": 4096,
    "lowResource": false,
    "label": "Qwen3-8B-q4f32_1",
-   "bytes": null
-  },
-  {
-   "id": "Phi-3.5-vision-instruct-q4f32_1-MLC",
-   "hfRepo": "mlc-ai/Phi-3.5-vision-instruct-q4f32_1-MLC",
-   "lib": "https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/Phi-3.5-vision-instruct-q4f32_1_cs4k-webgpu.wasm",
-   "quant": "q4f32_1",
-   "requiresF16": false,
-   "vramMB": 7051,
-   "contextWindow": 4096,
-   "lowResource": false,
-   "label": "Phi-3.5-vision-instruct-q4f32_1",
    "bytes": null
   },
   {

@@ -10,13 +10,13 @@
    "path": "js/ui/layout.js",
    "summary": "Builds the page skeleton: sidebar, top bar, chat area, page sections.",
    "doc": "components/layout.md",
-   "lines": 101
+   "lines": 106
   },
   {
    "path": "js/ui/chat/message.js",
    "summary": "Draws one chat message (user bubble or assistant reply with stats).",
    "doc": "components/message.md",
-   "lines": 83
+   "lines": 102
   },
   {
    "path": "js/ui/chat/empty-state.js",
@@ -34,13 +34,13 @@
    "path": "js/ui/chat/chat-view.js",
    "summary": "The chat page: opens chats, sends messages, streams replies.",
    "doc": "components/chat-view.md",
-   "lines": 268
+   "lines": 277
   },
   {
    "path": "js/ui/chat/model-picker.js",
    "summary": "The model dropdown and Load button; loadModel().",
    "doc": "components/model-picker.md",
-   "lines": 122
+   "lines": 123
   },
   {
    "path": "js/ui/chat/chat-actions.js",
@@ -64,7 +64,7 @@
    "path": "js/ui/dom.js",
    "summary": "Helpers: h() to create elements, dialogs, toast, number formatting.",
    "doc": "components/dom.md",
-   "lines": 178
+   "lines": 179
   },
   {
    "path": "js/ui/markdown.js",
@@ -124,7 +124,7 @@
    "path": "css/app.css",
    "summary": "All default styles (large: prefer css/custom.css).",
    "doc": "CSS_CLASSES.md",
-   "lines": 2395
+   "lines": 2487
   }
  ]
 }

@@ -12,7 +12,7 @@
 //    A request with ?__default=1 always gets the default file.
 // VERSION and ASSETS are rewritten by tools/build_sw.mjs.
 
-const VERSION = "05c009755626";
+const VERSION = "573845b640dc";
 const ASSETS = [
   "./",
   "index.html",
@@ -31,6 +31,7 @@ const ASSETS = [
   "js/core/benchmark.js",
   "js/core/builder.js",
   "js/core/catalog.js",
+  "js/core/chat-images.js",
   "js/core/chats.js",
   "js/core/device.js",
   "js/core/engine.js",
@@ -53,6 +54,7 @@ const ASSETS = [
   "js/core/variants.js",
   "js/core/version.js",
   "js/ui/charts.js",
+  "js/ui/chat/attachments.js",
   "js/ui/chat/chat-actions.js",
   "js/ui/chat/chat-view.js",
   "js/ui/chat/empty-state.js",

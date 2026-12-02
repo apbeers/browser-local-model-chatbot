@@ -1,9 +1,11 @@
 // Saved conversations in OPFS.
 //   app/chats/index.json   -> [{id, title, updatedAt, openedAt, modelId, projectId, count}]
 //   app/chats/<id>.json    -> full chat {id, title, modelId, projectId, createdAt, updatedAt, openedAt, messages}
-// A message is {role: "user"|"assistant", content, at, model?, modelLabel?, stats?, error?}.
+// A message is {role: "user"|"assistant", content, at, images?, model?, modelLabel?, stats?, error?}.
+// images: [{id, w, h}] pictures attached to a user message, stored by chat-images.js.
 // Chats are never deleted unless the user deletes them or turns on auto-delete.
 import { readJSON, writeJSON, remove } from "./opfs.js";
+import * as chatImages from "./chat-images.js";
 
 const DIR = "app/chats";
 const DAY = 86400000;
@@ -91,6 +93,7 @@ export async function deleteChat(id) {
   await listChats();
   indexCache = indexCache.filter((c) => c.id !== id);
   await remove(`${DIR}/${id}.json`);
+  await chatImages.removeChat(id).catch(() => {});
   await saveIndex();
 }
 
@@ -100,6 +103,7 @@ export async function deleteChats(ids) {
 
 export async function deleteAllChats() {
   await remove(DIR, true);
+  await chatImages.removeAll().catch(() => {});
   indexCache = [];
 }
 
@@ -134,7 +138,7 @@ export function chatToMarkdown(chat) {
   let md = `# ${chat.title}\n\n_${new Date(chat.createdAt).toLocaleString()}_\n\n`;
   for (const m of chat.messages) {
     const who = m.role === "user" ? "You" : m.modelLabel || "Assistant";
-    md += `### ${who}\n\n${m.content || ""}\n\n`;
+    md += `### ${who}\n\n${m.images && m.images.length ? `_[${m.images.length} image${m.images.length > 1 ? "s" : ""} attached; images stay on the device]_\n\n` : ""}${m.content || ""}\n\n`;
     if (m.error) md += `> Error: ${m.error}\n\n`;
   }
   return md;

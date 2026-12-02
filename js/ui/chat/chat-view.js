@@ -9,6 +9,7 @@ import { emptyState } from "./empty-state.js";
 import { renderStats } from "./stats-strip.js";
 import { loadModel, selectModel } from "./model-picker.js";
 import { editProject } from "./chat-actions.js";
+import { initAttachments, hasPending, takePending } from "./attachments.js";
 
 export function showBanner(text, error = false) {
   const b = $("banner");
@@ -27,6 +28,7 @@ function autosize() {
 }
 
 export function initChatView() {
+  initAttachments();
   $("composer").addEventListener("submit", (e) => {
     e.preventDefault();
     if (app.llm.state === "generating") app.llm.interrupt();
@@ -121,7 +123,7 @@ function renderMessages() {
     return;
   }
   const last = chat.messages.length - 1;
-  box.replaceChildren(...chat.messages.map((m, i) => messageEl(m, { onRegenerate: i === last && m.role === "assistant" ? regenerate : null })));
+  box.replaceChildren(...chat.messages.map((m, i) => messageEl(m, { chatId: chat.id, onRegenerate: i === last && m.role === "assistant" ? regenerate : null })));
   scrollToBottom();
 }
 
@@ -149,16 +151,19 @@ async function ensureModel() {
 
 export async function send(text) {
   text = (text || "").trim();
-  if (!text || app.llm.state === "loading" || app.llm.state === "generating") return;
+  if ((!text && !hasPending()) || app.llm.state === "loading" || app.llm.state === "generating") return;
   if (!(await ensureModel())) return;
   $("prompt").value = "";
   autosize();
   const chat = state.chat;
-  if (!chat.messages.length) chat.title = app.chats.titleFrom(text);
+  // Attached images are saved with the chat; the message keeps references.
+  const images = [];
+  for (const img of takePending()) images.push(await app.chatImages.save(chat.id, img));
+  if (!chat.messages.length) chat.title = text ? app.chats.titleFrom(text) : "Image";
   chat.modelId = app.llm.modelId;
-  chat.messages.push({ role: "user", content: text, at: Date.now() });
+  chat.messages.push({ role: "user", content: text, at: Date.now(), ...(images.length ? { images } : {}) });
   if ($("messages").querySelector(".empty-state")) $("messages").replaceChildren();
-  $("messages").append(messageEl(chat.messages[chat.messages.length - 1]));
+  $("messages").append(messageEl(chat.messages[chat.messages.length - 1], { chatId: chat.id }));
   scrollToBottom();
   await app.chats.saveChat(chat);
   if (location.hash !== `#/chat/${chat.id}`) history.replaceState(null, "", `#/chat/${chat.id}`);
@@ -179,9 +184,13 @@ async function regenerate() {
 async function runAssistant() {
   const chat = state.chat;
   const project = await app.projects.getProject(chat.projectId);
-  const history = chat.messages.map((m) => ({ role: m.role, content: m.content }));
+  // Images: a vision model sees the newest one; others get "[image]" notes.
+  const vision = !!(app.llm.model && app.llm.model.vision);
+  const history = await app.chatImages.toModelMessages(chat.id, chat.messages, { vision });
   if (project && project.instructions) history.unshift({ role: "system", content: project.instructions });
-  const mode = await toolsModeFor(chat);
+  // The tool-calling steps are text-only, so a message with an image skips them.
+  const imageTurn = vision && typeof history[history.length - 1].content !== "string";
+  const mode = imageTurn ? "off" : await toolsModeFor(chat);
   const stream = streamingEl(app.llm.model.label);
   $("messages").append(stream.el);
   scrollToBottom();

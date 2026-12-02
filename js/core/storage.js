@@ -9,6 +9,7 @@ import { getDir } from "./opfs.js";
 // [path prefix, label, where it came from]
 const LABELS = [
   ["app/chats", "Chats", "Your conversations"],
+  ["app/chat-images", "Chat images", "Pictures you attached to messages (for vision models)"],
   ["app/projects.json", "Projects", "Your projects"],
   ["app/stats", "Stats", "Speed records from every model session"],
   ["app/apps", "Studio apps", "Apps you built in Studio"],

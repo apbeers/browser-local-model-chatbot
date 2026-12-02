@@ -45,6 +45,9 @@ const QUICK = [
   ["DeepSeek-R1-Distill-Qwen-7B-q4f16_1-MLC", "DeepSeek R1 Distill 7B", "DeepSeek", 7.6, { reasoning: true }],
   ["Llama-3.1-8B-Instruct-q4f16_1-MLC", "Llama 3.1 8B", "Llama", 8.0],
   ["Qwen3-8B-q4f16_1-MLC", "Qwen3 8B", "Qwen3", 8.2, { reasoning: true }],
+  // Reads images (vision-language model). Needs ~4.5 GB of GPU memory: computers.
+  ["Phi-3.5-vision-instruct-q4f16_1-MLC", "Phi-3.5 Vision", "Phi", 4.2],
+  ["Phi-3.5-vision-instruct-q4f32_1-MLC", "Phi-3.5 Vision (f32)", "Phi", 4.2],
 ];
 
 const quantOf = (id) => id.match(/(q\d+f\d+(?:_\d+)?)/)?.[1] || "";
@@ -62,6 +65,7 @@ function base(pre) {
     vramMB: Math.round(pre.vram_required_MB || 0),
     contextWindow: pre.overrides?.context_window_size || null,
     lowResource: !!pre.low_resource_required,
+    ...(pre.model_type === 2 ? { vision: true } : {}), // ModelType.VLM: accepts images
   };
 }
 

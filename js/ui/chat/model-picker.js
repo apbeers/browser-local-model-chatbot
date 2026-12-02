@@ -11,6 +11,7 @@ export function initModelPicker() {
   $("modelSelect").onchange = () => {
     lsSet("model", $("modelSelect").value);
     updateLoadButton();
+    app.emit("model-selected", $("modelSelect").value);
   };
   $("loadBtn").onclick = () => loadModel($("modelSelect").value);
   app.on("models-changed", () => populateModelSelect());
@@ -50,7 +51,7 @@ export async function populateModelSelect() {
     for (const m of groups[g]) {
       const usable = app.modelUsable(m);
       const size = m.bytes != null ? app.models.fmtBytes(m.bytes) : `~${app.models.fmtBytes(m.vramMB * 1048576)} GPU`;
-      const label = `${app.isSaved(m) ? "✓ " : ""}${m.label} · ${size}${usable || !gpuKnown ? "" : " · needs f16"}`;
+      const label = `${app.isSaved(m) ? "✓ " : ""}${m.label} · ${size}${m.vision ? " · reads images" : ""}${usable || !gpuKnown ? "" : " · needs f16"}`;
       og.append(h("option", { value: m.id, disabled: !usable && gpuKnown ? true : null }, label));
     }
     sel.append(og);

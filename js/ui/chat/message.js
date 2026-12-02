@@ -1,6 +1,7 @@
 // Renders one chat message. User messages are plain text; assistant messages
 // are Markdown with a row of stats underneath.
-import { h, iconBtn, toast, fmtNum, fmtMs } from "../dom.js";
+import { h, iconBtn, toast, fmtNum, fmtMs, modal } from "../dom.js";
+import { app } from "../../core/api.js";
 import { renderMarkdown } from "../markdown.js";
 
 // The stats line under an assistant reply, as a list of short strings.
@@ -20,9 +21,27 @@ export function metaParts(m) {
   return parts;
 }
 
-// m: a message object. opts.onRegenerate: shown as a button when given.
-export function messageEl(m, { onRegenerate } = {}) {
-  if (m.role === "user") return h("div", { class: "msg msg-user" }, h("div", { class: "bubble" }, m.content));
+// Thumbnails of a message's images (loaded from the device); tap to enlarge.
+function imagesEl(chatId, images) {
+  return h(
+    "div",
+    { class: "msg-images" },
+    images.map((ref) => {
+      const img = h("img", { alt: "Attached image", width: ref.w, height: ref.h, loading: "lazy" });
+      app.chatImages.displayUrl(chatId, ref.id).then((url) => {
+        if (url) img.src = url;
+        else img.replaceWith(h("span", { class: "note" }, "[image deleted]"));
+      });
+      img.onclick = () => img.src && modal("Image", h("img", { src: img.src, alt: "Attached image", class: "msg-image-full" }));
+      return img;
+    }),
+  );
+}
+
+// m: a message object. opts.onRegenerate: shown as a button when given; opts.chatId: for images.
+export function messageEl(m, { onRegenerate, chatId } = {}) {
+  if (m.role === "user")
+    return h("div", { class: "msg msg-user" }, m.images && m.images.length && chatId ? imagesEl(chatId, m.images) : null, m.content ? h("div", { class: "bubble" }, m.content) : null);
   const meta = h(
     "div",
     { class: "msg-meta" },
