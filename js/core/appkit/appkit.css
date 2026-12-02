@@ -142,7 +142,7 @@ video {
   cursor: default;
 }
 .ak-btn.primary {
-  background: var(--accent);
+  background: var(--accent-fill, var(--accent));
   color: var(--accent-ink);
   border-color: transparent;
 }

@@ -26,7 +26,7 @@ export const TOKEN_HELP = {
 export const DEFAULT_THEME = {
   id: "default",
   name: "Default",
-  light: { page: "#f9f9f7", surface: "#fcfcfb", "surface-2": "#f2f1ee", "surface-3": "#e9e8e4", ink: "#0b0b0b", "ink-2": "#52514e", muted: "#898781", border: "#e2e1dc", accent: "#2a78d6", "user-bubble": "#e8eef8" },
+  light: { page: "#f9f9f7", surface: "#fcfcfb", "surface-2": "#f2f1ee", "surface-3": "#e9e8e4", ink: "#0b0b0b", "ink-2": "#52514e", muted: "#6b6964", border: "#e2e1dc", accent: "#2a78d6", "user-bubble": "#e8eef8" },
   dark: { page: "#0d0d0d", surface: "#1a1a19", "surface-2": "#222220", "surface-3": "#2c2c2a", ink: "#f0efec", "ink-2": "#c3c2b7", muted: "#898781", border: "#2f2f2d", accent: "#3987e5", "user-bubble": "#1f2a3a" },
 };
 
@@ -54,11 +54,23 @@ function mix(a, b, t) {
   return "#" + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, "0")).join("");
 }
 
+// Background for filled (primary) buttons: the accent, darkened just enough
+// for white text to be readable (WCAG AA, 4.5:1). Very light accents that would
+// need too much darkening keep their color and get dark text instead.
+export function accentFill(accent) {
+  for (let t = 0; t <= 0.35; t += 0.025) {
+    const c = t ? mix(accent, "#000000", t) : accent;
+    if (contrast(c, "#ffffff") >= 4.5) return { fill: c, ink: "#ffffff" };
+  }
+  return { fill: accent, ink: "#0b0b0b" };
+}
+
 // Fill in the derived tokens from the ten base tokens.
 export function expand(t) {
-  const accentInk = contrast(t.accent, "#ffffff") >= contrast(t.accent, "#0b0b0b") ? "#ffffff" : "#0b0b0b";
+  const { fill, ink: accentInk } = accentFill(t.accent);
   return {
     ...t,
+    "accent-fill": fill,
     "ink-3": mix(t["ink-2"], t.muted, 0.5),
     "border-strong": mix(t.border, t.ink, 0.15),
     "accent-ink": accentInk,

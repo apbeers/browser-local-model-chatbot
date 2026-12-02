@@ -14,7 +14,8 @@ Light mode and dark mode set different values. Always use tokens: `color: var(--
 | `--muted` | hints, labels, timestamps |
 | `--border` | hairline borders |
 | `--accent` | buttons, links, highlights |
-| `--accent-ink` | text on top of `--accent` |
+| `--accent-fill` | filled (primary) button background: the accent, darkened if needed so text stays readable |
+| `--accent-ink` | text on top of `--accent-fill` |
 | `--accent-soft` | faint accent background |
 | `--user-bubble` | background of the user's chat bubbles |
 | `--critical-ink` | error text |

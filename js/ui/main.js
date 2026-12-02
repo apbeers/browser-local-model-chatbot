@@ -136,6 +136,12 @@ async function start() {
   buildLayout(document.getElementById("root"));
   bindChrome();
   installCopyHandler($("messages"));
+  // Draw the stats bar now (empty numbers) so it doesn't push the chat down when the core is ready.
+  try {
+    renderStats();
+  } catch {
+    /* filled in after init */
+  }
   app.ready(); // the UI code loaded and rendered: stop the startup watchdog
   registerSW();
 
