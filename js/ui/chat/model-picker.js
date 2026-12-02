@@ -15,6 +15,7 @@ export function initModelPicker() {
   };
   $("loadBtn").onclick = () => loadModel($("modelSelect").value);
   app.on("models-changed", () => populateModelSelect());
+  app.on("gpu-limit-changed", () => populateModelSelect());
   app.llm.addEventListener("state", () => updateLoadButton());
   app.llm.addEventListener("progress", (e) => {
     const r = e.detail;
@@ -39,8 +40,14 @@ export async function populateModelSelect() {
   const settings = await app.settings.get();
   const current = app.llm.modelId || sel.value || lsGet("model");
   const groups = {};
+  // Models too big for this device's GPU memory are hidden (except the loaded one).
+  let tooBig = 0;
   for (const m of app.catalog.all) {
     if (!m.quick && !settings.showAllModels && !app.isSaved(m) && m.id !== current) continue;
+    if (!app.modelFits(m) && m.id !== app.llm.modelId) {
+      tooBig++;
+      continue;
+    }
     (groups[m.group] ||= []).push(m);
   }
   const gpuKnown = app.gpu && app.gpu.available;
@@ -55,6 +62,11 @@ export async function populateModelSelect() {
       og.append(h("option", { value: m.id, disabled: !usable && gpuKnown ? true : null }, label));
     }
     sel.append(og);
+  }
+  if (tooBig) {
+    const gb = (app.memory.budgetMB() / 1024).toFixed(1);
+    const how = app.memory.budgetMeasured() ? "measured" : "estimated: run the memory test in Settings to check";
+    sel.append(h("optgroup", { label: "Hidden" }, h("option", { value: "", disabled: true }, `${tooBig} bigger model${tooBig === 1 ? "" : "s"}: over this device's ${gb} GB limit (${how})`)));
   }
   const ok = (id) => id && [...sel.options].some((o) => o.value === id && !o.disabled);
   sel.value = ok(current) ? current : PREFERRED.find(ok) || ([...sel.options].find((o) => !o.disabled) || {}).value || "";
@@ -101,7 +113,14 @@ async function confirmDownload(m) {
 // Download (if needed) and load a model. opts are passed to app.llm.load.
 export async function loadModel(id, opts) {
   const m = app.catalog && app.models.findModel(app.catalog, id);
-  if (!m || !(await confirmDownload(m))) return false;
+  if (!m) return false;
+  if (!app.modelFits(m) && app.llm.modelId !== m.id) {
+    const need = (app.memory.estimateMB(m) / 1024).toFixed(1);
+    const have = (app.memory.budgetMB() / 1024).toFixed(1);
+    const ok = await confirmDialog(`${m.label} may not fit`, `It needs about ${need} GB of GPU memory and this device's limit is ${have} GB${app.memory.budgetMeasured() ? "" : " (an estimate; the memory test in Settings → This device measures the real one)"}. It may crash with an out-of-memory error.`, "Try anyway", false);
+    if (!ok) return false;
+  }
+  if (!(await confirmDownload(m))) return false;
   if ($("modelSelect").querySelector(`option[value="${CSS.escape(id)}"]`)) $("modelSelect").value = id;
   lsSet("model", id);
   hideBanner();

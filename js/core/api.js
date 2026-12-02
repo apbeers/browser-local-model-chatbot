@@ -145,6 +145,11 @@ export const app = {
     return !(m.requiresF16 && !app.gpu.shaderF16);
   },
 
+  /** GPU memory model m needs (MB, at its default context) vs. this device's budget. */
+  modelFits(m) {
+    return memory.estimateMB(m) <= memory.budgetMB();
+  },
+
   /** True when every file of model m is saved, so it loads offline. */
   isSaved(m) {
     return models.cacheInfo(m, app.scan).complete;

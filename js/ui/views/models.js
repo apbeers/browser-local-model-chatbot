@@ -158,6 +158,7 @@ export async function render(root) {
     if (info.complete) badges.append(h("span", { class: "badge good", html: icons.check + "Saved · works offline" }));
     else if (info.bytes) badges.append(h("span", { class: "badge" }, `Partly downloaded · ${Math.round(info.fraction * 100)}%`));
     if (!usable && app.gpu && app.gpu.available) badges.append(h("span", { class: "badge bad", html: icons.warn + "Needs a GPU with f16 support" }));
+    if (usable && !app.modelFits(m)) badges.append(h("span", { class: "badge bad", html: icons.warn + `Too big for this device: needs ~${fmtBytes(app.memory.estimateMB(m) * 1048576)} of ${fmtBytes(app.memory.budgetMB() * 1048576)}` }));
     if (m.reasoning) badges.append(h("span", { class: "badge" }, "Thinks before answering"));
 
     const c = h(

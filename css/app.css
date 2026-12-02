@@ -2484,3 +2484,13 @@ dialog:has(.preview-frame) {
   margin: 0 auto;
   border-radius: 8px;
 }
+
+/* Storage: section heading with its "Delete all" button */
+.st-head {
+  align-items: center;
+  margin: 28px 0 10px;
+  gap: 10px;
+}
+.st-head h2 {
+  margin: 0;
+}

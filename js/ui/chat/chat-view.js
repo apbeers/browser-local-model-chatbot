@@ -28,6 +28,7 @@ function autosize() {
 }
 
 export function initChatView() {
+  watchUserScroll();
   initAttachments();
   $("composer").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -107,7 +108,8 @@ async function renderProjectBar() {
   );
 }
 
-function renderMessages() {
+// afterReply: a reply just finished; keep the reader's place if they scrolled away.
+function renderMessages({ afterReply = false } = {}) {
   const box = $("messages");
   const chat = state.chat;
   if (!chat.messages.length) {
@@ -123,21 +125,48 @@ function renderMessages() {
     return;
   }
   const last = chat.messages.length - 1;
+  const s = scroller();
+  const top = s.scrollTop;
   box.replaceChildren(...chat.messages.map((m, i) => messageEl(m, { chatId: chat.id, onRegenerate: i === last && m.role === "assistant" ? regenerate : null })));
-  scrollToBottom();
+  if (afterReply && !follow) s.scrollTop = top;
+  else scrollToBottom();
 }
 
 // On phones the whole page scrolls (so Safari's glass bars show the app
 // behind them); on bigger screens the message list scrolls by itself.
 const scroller = () => (getComputedStyle($("messages")).overflowY === "visible" ? document.scrollingElement : $("messages"));
-const scrollToBottom = () => {
+const nearBottom = (px = 120) => {
+  const s = scroller();
+  return s.scrollHeight - s.scrollTop - s.clientHeight < px;
+};
+// While a reply streams in, the chat follows it only until you scroll: any
+// scroll up (wheel, touch, keys, scrollbar) stops following, and scrolling
+// back to the bottom starts it again.
+let follow = true;
+let autoTop = -1; // scrollTop we set ourselves, to tell our scrolls from the user's
+const scrollToBottom = (force = true) => {
+  if (!force && !follow) return;
   const s = scroller();
   s.scrollTop = s.scrollHeight;
+  autoTop = s.scrollTop;
+  follow = true;
 };
-const nearBottom = () => {
-  const s = scroller();
-  return s.scrollHeight - s.scrollTop - s.clientHeight < 120;
-};
+function watchUserScroll() {
+  const stop = () => (follow = false);
+  const onScroll = () => {
+    const s = scroller();
+    if (nearBottom(40)) follow = true;
+    else if (s.scrollTop < autoTop - 4) follow = false;
+    autoTop = Math.min(autoTop, s.scrollTop);
+  };
+  for (const target of [window, $("messages")]) {
+    target.addEventListener("wheel", (e) => e.deltaY < 0 && stop(), { passive: true });
+    target.addEventListener("touchmove", stop, { passive: true });
+    target.addEventListener("scroll", onScroll, { passive: true });
+  }
+  window.addEventListener("touchend", () => nearBottom(40) && (follow = true), { passive: true });
+  window.addEventListener("keydown", (e) => ["ArrowUp", "PageUp", "Home"].includes(e.key) && e.target === document.body && stop());
+}
 
 async function ensureModel() {
   if (!app.gpu || !app.gpu.available) {
@@ -200,11 +229,10 @@ async function runAssistant() {
   let frame = null;
   const paint = () => {
     frame = null;
-    const stick = nearBottom();
     const lv = state.live;
     stream.update(latest, lv && lv.tps ? `${fmtNum(lv.tps)} tok/s · ${lv.tokens} tok` : "Prefilling…");
     renderStats();
-    if (stick) scrollToBottom();
+    scrollToBottom(false);
   };
   const onToken = (text) => {
     latest = text;
@@ -256,7 +284,7 @@ async function runAssistant() {
   state.live = null;
   chat.messages.push(msg);
   await app.chats.saveChat(chat);
-  if (state.chat === chat) renderMessages();
+  if (state.chat === chat) renderMessages({ afterReply: true });
   renderStats();
   app.emit("chats-changed");
   // Usage log: label the chat's topic once, after its first reply, when the model is idle.

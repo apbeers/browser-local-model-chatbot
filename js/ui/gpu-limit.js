@@ -24,7 +24,7 @@ export async function measureGpuLimit(opts = {}) {
     return null;
   }
   const iOS = /iPhone|iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
-  const ok = await confirmDialog(
+  const ok = opts.confirmed || await confirmDialog(
     "Measure GPU memory?",
     "The test fills the GPU with memory step by step until the browser refuses, then frees it all. It takes from a few seconds to a minute. Every loaded model (in every window) is unloaded first, and the device may lag briefly near the end." +
       (iOS ? " On iPhone and iPad, Safari may close and reload the page when the limit is reached: that's expected, and the result is kept." : "") +
@@ -51,8 +51,9 @@ export async function measureGpuLimit(opts = {}) {
   bar.removeAttribute("value"); // indeterminate: the limit is what we're finding out
   app.emit("usage", { event: "gpu-probe-start" });
   try {
+    const { confirmed, ...probeOpts } = opts;
     const r = await app.gpuProbe.measure({
-      ...opts,
+      ...probeOpts,
       signal: controller.signal,
       onProgress: ({ mb, chunkMB }) => {
         value.textContent = gb(mb);
@@ -104,4 +105,44 @@ export function gpuLimitControls(onChange = () => {}) {
   };
   draw();
   return box;
+}
+
+/**
+ * First run: asks to measure the GPU memory limit before the user starts, so
+ * models are picked by the real limit. Asked once per browser (and per Home
+ * Screen app, which has its own storage); skipping is remembered.
+ */
+export async function offerGpuLimitTest() {
+  if (!app.gpu || !app.gpu.available || app.gpuProbe.result()) return;
+  try {
+    if (localStorage.getItem("gpuProbeOffered")) return;
+    localStorage.setItem("gpuProbeOffered", String(Date.now()));
+  } catch {
+    return; // can't remember the answer: don't ask on every visit
+  }
+  const iOS = /iPhone|iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
+  const est = gb(app.memory.estimatedBudgetMB());
+  const choice = await new Promise((resolve) => {
+    const dlg = modal(
+      "Find this device's memory limit",
+      h(
+        "div",
+        null,
+        h("p", { style: "margin-top:0" }, "Browsers don't say how much GPU memory a site may use, so this quick test finds out: it fills the GPU step by step until the browser refuses, then frees it all. It takes a few seconds to a minute."),
+        h("p", null, `With the real limit, the app shows every model this device can run and avoids loading ones that can't. Without it, the app guesses (${est}): models over the guess stay hidden even if they'd run, and if the guess is too high, models may crash with out-of-memory errors.`),
+        iOS ? h("p", { class: "note" }, "On iPhone and iPad, Safari may close and reload the page when the limit is reached. That's expected, and the result is kept.") : null,
+        h("p", { class: "note" }, "You can run it later in Settings → This device."),
+        h(
+          "div",
+          { class: "row", style: "justify-content:flex-end;margin-top:14px" },
+          h("button", { class: "btn", type: "button", onclick: () => (resolve(false), dlg.close()) }, "Skip"),
+          h("button", { class: "btn btn-primary", type: "button", onclick: () => (resolve(true), dlg.close()) }, "Run the test"),
+        ),
+      ),
+    );
+    dlg.addEventListener("close", () => resolve(false));
+  });
+  app.emit("usage", { event: choice ? "gpu-probe-offer-accepted" : "gpu-probe-offer-skipped" });
+  if (choice) await measureGpuLimit({ confirmed: true });
+  else toast("Skipped. Bigger models are hidden, and models may run out of memory. Measure any time in Settings → This device.", 6000);
 }

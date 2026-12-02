@@ -176,6 +176,9 @@ async function start() {
   window.addEventListener("hashchange", route);
   await route();
   updateFoot();
+  // First visit: offer the GPU memory test before the user picks a model.
+  // Not inside pinned apps or Studio previews (they share this browser's result).
+  if (state.view !== "run" && window.top === window) import("./gpu-limit.js").then((m) => m.offerGpuLimitTest());
 }
 
 start();

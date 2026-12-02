@@ -148,6 +148,93 @@ function cacheSection(c, onChange) {
   return d;
 }
 
+// A section heading with a "Delete all" button (null onDeleteAll: no button).
+function sectionHead(title, onDeleteAll, label = "Delete all") {
+  return h(
+    "div",
+    { class: "row st-head" },
+    h("h2", { class: "spacer" }, title),
+    onDeleteAll ? h("button", { class: "btn btn-sm btn-danger", type: "button", onclick: onDeleteAll }, label) : null,
+  );
+}
+
+// Downloaded models, one row per model (from WebLLM's cache records).
+async function modelsSection(rerender) {
+  const scan = (await app.refreshModels()) || app.scan;
+  const rows = [];
+  let total = 0;
+  if (scan && app.catalog) {
+    for (const m of app.catalog.all) {
+      const info = scan.byModel[m.id];
+      if (!info || !info.bytes) continue;
+      total += info.bytes;
+      rows.push(
+        h(
+          "div",
+          { class: "st-row" },
+          h("span", { class: "st-name" }, h("strong", null, m.label), h("small", { class: "mono" }, m.id), h("small", null, info.complete ? "Saved · works offline" : `Partly downloaded · ${Math.round(info.fraction * 100)}%`)),
+          h("span", { class: "st-meta" }, fmt(info.bytes)),
+          h(
+            "button",
+            {
+              class: "btn btn-sm btn-danger",
+              type: "button",
+              onclick: async () => {
+                if (!(await confirmDialog(`Delete ${m.label}?`, `${fmt(info.bytes)} will be freed. It downloads again next time it's used.`))) return;
+                if (app.llm.modelId === m.id) await app.llm.unload({ reason: "Deleted in Storage." });
+                await app.models.deleteModelFromCache(m, scan, app.catalog);
+                await app.refreshModels();
+                toast("Deleted");
+                rerender();
+              },
+            },
+            "Delete",
+          ),
+        ),
+      );
+    }
+    if (scan.other.bytes) {
+      total += scan.other.bytes;
+      rows.push(
+        h(
+          "div",
+          { class: "st-row" },
+          h("span", { class: "st-name" }, h("strong", null, "Leftover model files"), h("small", null, "Not used by any listed model")),
+          h("span", { class: "st-meta" }, fmt(scan.other.bytes)),
+          h(
+            "button",
+            {
+              class: "btn btn-sm btn-danger",
+              type: "button",
+              onclick: async () => {
+                await app.models.deleteOrphans(scan);
+                await app.refreshModels();
+                rerender();
+              },
+            },
+            "Delete",
+          ),
+        ),
+      );
+    }
+  }
+  const deleteAll = rows.length
+    ? async () => {
+        if (!(await confirmDialog("Delete all downloaded models?", `${fmt(total)} of model files will be removed from this device. Models download again when you next use them.`, "Delete all"))) return;
+        if (app.llm.modelId) await app.llm.unload({ reason: "Models deleted in Storage." });
+        await app.models.deleteAllModelCache();
+        await app.refreshModels();
+        toast("All models deleted");
+        rerender();
+      }
+    : null;
+  return [
+    sectionHead(`Downloaded models${total ? ` · ${fmt(total)}` : ""}`, deleteAll),
+    h("p", { class: "note" }, "Model files from Hugging Face and model libraries from GitHub, saved by WebLLM so models load offline."),
+    h("div", { class: "st-tree" }, rows.length ? rows : h("p", { class: "note" }, "No models downloaded yet.")),
+  ];
+}
+
 export async function render(root) {
   const page = h("div", { class: "page" });
   root.replaceChildren(page);
@@ -181,21 +268,45 @@ export async function render(root) {
   );
 
   if (app.opfsAvailable()) {
+    page.append(...(await modelsSection(rerender)));
     const top = await S().listDir("");
     const flat = [];
     for (const e of top) {
+      if (e.path === "tvmjs-opfs-store") continue; // listed above, per model
       // Show app/* children at the top level: "app" itself means nothing to people.
       if (e.path === "app" && e.kind === "directory") flat.push(...(await S().listDir("app")));
       else flat.push(e);
     }
-    page.append(h("h2", null, "Your data on this device"), h("div", { class: "st-tree" }, flat.length ? flat.map((e) => entry(e, rerender)) : h("p", { class: "note" }, "Nothing saved yet.")));
+    const deleteAllData = flat.length
+      ? async () => {
+          if (!(await confirmDialog("Delete all your data?", "Chats, chat images, projects, stats, Studio apps, custom UIs, themes, settings, notes and logs will be removed from this device. This can't be undone. Downloaded models are kept. The app reloads afterwards."))) return;
+          for (const e of flat) {
+            try {
+              await S().removePath(e.path);
+            } catch {
+              /* already gone */
+            }
+          }
+          location.reload();
+        }
+      : null;
+    page.append(sectionHead("Your data on this device", deleteAllData), h("div", { class: "st-tree" }, flat.length ? flat.map((e) => entry(e, rerender)) : h("p", { class: "note" }, "Nothing saved yet.")));
   }
 
   if ("caches" in window) {
     const list = await S().listCaches();
     const shell = list.filter((c) => c.readOnly);
-    page.append(h("h2", null, "Offline copies"), h("div", { class: "st-tree" }, list.filter((c) => !c.readOnly).map((c) => cacheSection(c, rerender))));
-    if (!list.some((c) => !c.readOnly)) page.append(h("p", { class: "note" }, "None."));
+    const own = list.filter((c) => !c.readOnly);
+    const deleteAllCaches = own.length
+      ? async () => {
+          if (!(await confirmDialog("Delete all offline copies?", "Custom UI copies, Studio drafts and Home Screen pin files will be removed. Your custom UIs themselves are kept (they're in your data) and are copied again when used; pinned apps may need pinning again. The website's own files are kept."))) return;
+          for (const c of own) await S().deleteCache(c.name);
+          toast("Deleted");
+          rerender();
+        }
+      : null;
+    page.append(sectionHead("Offline copies", deleteAllCaches), h("div", { class: "st-tree" }, own.map((c) => cacheSection(c, rerender))));
+    if (!own.length) page.append(h("p", { class: "note" }, "None."));
     page.append(
       h("h2", null, "Website files (read-only)"),
       h("p", { class: "note" }, "The app itself: code, styles, icons and the docs the coding model reads. They come from this website and update automatically, so they can't be deleted here."),
@@ -210,7 +321,20 @@ export async function render(root) {
     /* unavailable */
   }
   page.append(
-    h("h2", null, "Small preferences (localStorage)"),
+    sectionHead(
+      "Small preferences (localStorage)",
+      keys.length
+        ? async () => {
+            if (!(await confirmDialog("Delete all preferences?", "Small per-browser settings will be reset: the selected model, display toggles, and this device's measured GPU memory limit. The app reloads afterwards."))) return;
+            try {
+              localStorage.clear();
+            } catch {
+              /* unavailable */
+            }
+            location.reload();
+          }
+        : null,
+    ),
     h(
       "div",
       { class: "st-tree" },
