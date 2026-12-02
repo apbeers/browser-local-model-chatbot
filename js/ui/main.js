@@ -158,6 +158,11 @@ async function start() {
     showBanner("Your custom UI didn't start last time, so the default UI is back. Fix or switch UIs in Studio.", true);
   }
   app.on("out-of-memory", showOutOfMemory);
+  app.on("gpu-limit-changed", () => renderStats());
+  if (app.gpuProbeRecovered) {
+    const r = app.gpuProbeRecovered;
+    showBanner(`The GPU memory test closed the page at ${(r.mb / 1024).toFixed(2)} GB (normal on iPhone and iPad). That's now this device's limit; see Settings → This device.`, false);
+  }
   app.on("auto-deleted", ({ models, chats }) => {
     const parts = [];
     if (models.length) parts.push(`${models.length} model(s)`);

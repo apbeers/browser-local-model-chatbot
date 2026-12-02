@@ -58,7 +58,7 @@
    "path": "js/ui/main.js",
    "summary": "Entry point: starts the app and switches pages.",
    "doc": "components/main.md",
-   "lines": 177
+   "lines": 182
   },
   {
    "path": "js/ui/dom.js",
@@ -82,7 +82,7 @@
    "path": "js/ui/views/settings.js",
    "summary": "Settings page.",
    "doc": "components/views.md",
-   "lines": 291
+   "lines": 293
   },
   {
    "path": "js/ui/views/models.js",

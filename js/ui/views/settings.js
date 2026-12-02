@@ -5,6 +5,7 @@ import { h, toast, confirmDialog } from "../dom.js";
 import { installHelp } from "../install-help.js";
 import { autoDeleteSelect } from "./models.js";
 import { openThemeMaker } from "./theme-maker.js";
+import { gpuLimitControls } from "../gpu-limit.js";
 
 const card = (...kids) => h("div", { class: "card" }, ...kids);
 const note = (text) => h("p", { class: "note" }, text);
@@ -148,6 +149,7 @@ export async function render(root) {
         h("dt", null, "GPU"),
         h("dd", null, app.device.gpuLabel(info.gpu) + (info.gpu.available ? (info.gpu.shaderF16 ? " · f16" : " · f32 only") : "")),
       ),
+      info.gpu.available ? h("div", { style: "margin-top:14px;padding-top:14px;border-top:1px solid var(--border)", id: "gpu-limit" }, gpuLimitControls()) : null,
     ),
   );
 

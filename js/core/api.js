@@ -25,6 +25,7 @@ import * as tools from "./tools.js";
 import * as usage from "./usage.js";
 import * as storage from "./storage.js";
 import * as memory from "./memory.js";
+import * as gpuProbe from "./gpu-probe.js";
 import * as timeline from "./timeline.js";
 import * as install from "./install.js";
 import * as device from "./device.js";
@@ -79,6 +80,8 @@ export const app = {
   storage,
   /** GPU memory sharing between windows: budgetMB(), estimateMB(model, ctx), loadedElsewhere(). */
   memory,
+  /** Measures this device's real GPU memory limit: measure({onProgress, signal}), result(), usableMB(), clearResult(), STOP_REASONS. */
+  gpuProbe,
   /** Memory/crash timeline: read({from, to}), lastCrash(), logCrash(kind, msg), clear(). */
   timeline,
   install,
@@ -106,6 +109,15 @@ export const app = {
       app.catalogError = err;
     }
     app.gpu = await device.getGPUInfo();
+    // A memory measurement that was running when the page died (iOS closes the
+    // page instead of refusing memory): keep what it reached, and say so.
+    // The UI reads app.gpuProbeRecovered after init.
+    try {
+      app.gpuProbeRecovered = await gpuProbe.recoverCrashedRun();
+      if (app.gpuProbeRecovered) timeline.logCrash("gpu-probe", `The GPU memory test closed the page at ${app.gpuProbeRecovered.mb} MB; that is now this device's limit.`, llm);
+    } catch {
+      app.gpuProbeRecovered = null;
+    }
     await app.runAutoDelete();
     await app.refreshModels();
     setInterval(() => app.runAutoDelete(), 6 * 3600000);

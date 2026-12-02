@@ -52,6 +52,8 @@ function describe(e) {
       return [`Tools set to ${e.mode}`, C.other];
     case "theme":
       return ["Changed the theme", C.other];
+    case "gpu-probe":
+      return [`Measured GPU memory: ${e.mb} MB (${e.stoppedBy})`, C.other];
     case "personalize":
       return ["Customize for me", C.studio];
     case "out-of-memory":
@@ -61,7 +63,7 @@ function describe(e) {
   }
 }
 
-const crashText = (c) => `${{ "out-of-memory": "Out of GPU memory", "load-failed": "Model failed to load", "reply-failed": "Reply failed", "page-error": "Page error" }[c.kind] || c.kind}: ${c.msg}`;
+const crashText = (c) => `${{ "out-of-memory": "Out of GPU memory", "load-failed": "Model failed to load", "reply-failed": "Reply failed", "page-error": "Page error", "gpu-probe": "Memory test" }[c.kind] || c.kind}: ${c.msg}`;
 
 export function setTimelineFocus(t) {
   focus = t;

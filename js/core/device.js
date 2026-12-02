@@ -1,5 +1,6 @@
 // Collects device / browser / GPU details for stats records.
 import { readJSON, writeJSON } from "./opfs.js";
+import * as gpuProbe from "./gpu-probe.js";
 
 let adapterInfoPromise = null;
 
@@ -138,6 +139,8 @@ export async function getDeviceInfo() {
     },
     storage,
     gpu: await getGPUInfo(),
+    // Measured GPU memory limit (Settings → This device), so imported stats can be compared.
+    gpuLimitMB: (gpuProbe.result() || {}).mb || null,
   };
 }
 

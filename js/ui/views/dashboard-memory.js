@@ -7,6 +7,7 @@
 import { app } from "../../core/api.js";
 import { h, fmtNum } from "../dom.js";
 import { hBarChart, colorVar, tipContent } from "../charts.js";
+import { measureGpuLimit } from "../gpu-limit.js";
 
 let timer = null;
 const MB = 1048576;
@@ -31,7 +32,13 @@ function liveGpu(box) {
     h(
       "div",
       { class: "row" },
-      h("div", { class: "spacer" }, h("div", { class: "stat-label" }, "GPU memory used by models"), h("div", { class: "stat-value", html: `${fmt(total)} <small>of ≈${fmt(budget)} budget</small>` })),
+      h(
+        "div",
+        { class: "spacer" },
+        h("div", { class: "stat-label" }, "GPU memory used by models"),
+        h("div", { class: "stat-value", html: `${fmt(total)} <small>of ${app.memory.budgetMeasured() ? "" : "≈"}${fmt(budget)} ${app.memory.budgetMeasured() ? "limit (measured)" : "budget (estimate)"}</small>` }),
+      ),
+      h("button", { class: "btn btn-sm", type: "button", onclick: () => measureGpuLimit().then((r) => r && liveGpu(box)) }, app.memory.budgetMeasured() ? "Measure again" : "Measure the real limit"),
     ),
     h("div", { class: "ctx-bar" + (pct > 85 ? " warn" : ""), style: "height:8px;margin:8px 0 12px" }, h("div", { style: `width:${pct}%` })),
     rows.length

@@ -6,8 +6,11 @@
 // that were used least recently to unload until the new model fits the budget.
 // A model that is generating is never interrupted.
 //
-// Budget (there's no API for free GPU memory, so it's an estimate):
+// Budget: 90% of the limit measured on this device (Settings → This device →
+// Measure, see gpu-probe.js). Until it's measured, an estimate:
 //   phones/tablets: 2.2 GB    computers: 60% of reported memory, at most 12 GB.
+
+import * as gpuProbe from "./gpu-probe.js";
 
 const CH = "llm-gpu-memory";
 const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(CH) : null;
@@ -18,6 +21,15 @@ let self = null; // this page's engine
 const isMobile = () => /Android|iPhone|iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
 
 export function budgetMB() {
+  const measured = gpuProbe.usableMB();
+  if (measured) return measured;
+  return estimatedBudgetMB();
+}
+
+/** True when budgetMB() comes from a measurement on this device. */
+export const budgetMeasured = () => !!gpuProbe.usableMB();
+
+export function estimatedBudgetMB() {
   if (isMobile()) return 2200;
   const gb = navigator.deviceMemory || 8; // browsers cap this at 8
   return Math.min(12000, Math.round(gb * 1024 * 0.6) + (gb >= 8 ? 2000 : 0));

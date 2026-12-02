@@ -3,6 +3,7 @@
 // gets: the rules (docs/STUDIO_RULES.md), the docs relevant to the task, the
 // current file, and the user's request. Nothing else.
 import { findModel } from "./catalog.js";
+import { usableMB } from "./gpu-probe.js";
 
 // Coder models offered for Studio, smallest first. f32 versions are used on GPUs without shader-f16.
 export const CODER_MODELS = [
@@ -24,6 +25,9 @@ const f32 = (id, gpu) => (gpu && gpu.available && !gpu.shaderF16 ? id.replace("q
 // gets half that next time, down to 4k (what chat uses).
 export const MIN_BUILDER_CTX = 4096;
 function deviceContextWindow() {
+  // Measured GPU memory limit (Settings → This device), when there is one.
+  const measured = usableMB();
+  if (measured) return measured >= 6000 ? 16384 : measured >= 3500 ? 8192 : 4096;
   if (isMobile()) return 4096;
   const mem = navigator.deviceMemory || 8;
   return mem >= 8 ? 16384 : 8192;

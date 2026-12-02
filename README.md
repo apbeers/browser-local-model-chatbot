@@ -26,6 +26,7 @@ A chat app that runs language models **on your device** with WebGPU, measures ho
 - **Themes:** built-in light/dark plus your own (designed by the coding model or by hand); every theme has light and dark colors and follows the system by default.
 - **Storage manager:** every file the app keeps in OPFS, Cache Storage and localStorage, with what it is and where it came from; view and delete. Website files are listed read-only.
 - **Usage log** (on by default, device only, never message text): pages and features used, plus optional 1–3 word chat topics labelled on the device. View, turn off or delete in Settings.
+- **GPU memory limit** (Settings → This device, or the Stats memory card → Measure): fills the GPU with memory step by step until the browser refuses (or the system starts swapping), frees it, and saves the result on this device. Models then plan with 90% of the measured limit instead of the cautious estimate (2.2 GB on phones, ~60% of RAM on computers); Studio picks its context size from it too. On iPhone/iPad Safari may close the page at the limit: progress is saved every step, so the next load keeps the last step that worked (and plans with 80% of it). Home Screen apps on iOS keep their own storage, so measure once more inside them. The measured limit is included in exported device info.
 - **Stats dashboard** and **Benchmark** as before: filter by model, device, project, type and time; export/import JSON to compare devices.
 
 ## How custom UIs work
