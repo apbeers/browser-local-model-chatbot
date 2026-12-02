@@ -2,6 +2,7 @@
 // shows the limit the app plans with, and runs the measurement (core/gpu-probe.js).
 import { app } from "../core/api.js";
 import { h, modal, toast, confirmDialog } from "./dom.js";
+import { deviceSummaryEl } from "./device-summary.js";
 
 const gb = (mb) => (mb / 1024).toFixed(mb < 10240 ? 2 : 1) + " GB";
 
@@ -63,7 +64,13 @@ export async function measureGpuLimit(opts = {}) {
     dlg.close();
     app.emit("usage", { event: "gpu-probe", mb: r.mb, stoppedBy: r.stoppedBy, saved: r.saved });
     if (!r.saved) toast(r.stoppedBy === "cap" ? `Stopped at the test's upper bound (${gb(r.mb)}) without finding the limit. Nothing was changed.` : "Measurement stopped. Nothing was changed.");
-    else toast(`GPU memory limit: ${gb(r.mb)}. Models may now use up to ${gb(app.memory.budgetMB())}.`, 6000);
+    else {
+      app.emit("gpu-limit-changed", r);
+      modal(
+        "GPU memory measured",
+        h("div", null, h("p", { style: "margin-top:0" }, `The limit is ${gb(r.mb)}. Models may use up to ${gb(app.memory.budgetMB())}; the rest is headroom for the browser and the system.`), deviceSummaryEl()),
+      );
+    }
     app.emit("gpu-limit-changed", r);
     return r;
   } catch (err) {

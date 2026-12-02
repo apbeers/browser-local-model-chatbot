@@ -10,6 +10,7 @@ import { initSidebar, renderSidebar } from "./sidebar.js";
 import { initChatView, showChat, showBanner } from "./chat/chat-view.js";
 import { initModelPicker } from "./chat/model-picker.js";
 import { renderStats } from "./chat/stats-strip.js";
+import { initShortcuts } from "./shortcuts.js";
 
 const VIEWS = {
   models: () => import("./views/models.js"),
@@ -173,6 +174,7 @@ async function start() {
   initSidebar();
   initModelPicker();
   initChatView();
+  initShortcuts();
   renderStats();
   window.addEventListener("hashchange", route);
   await route();

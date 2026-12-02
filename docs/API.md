@@ -27,7 +27,8 @@ API version: `app.apiVersion` (1). It is also available as `window.app`.
 - `app.llm.interrupt()` stops the reply. `app.llm.addEventListener("state" | "progress" | "generation", fn)`.
 - `app.catalog.quick` = recommended models, `app.catalog.all` = every model.
   Each: `{ id, label, bytes, vramMB, contextWindow, group: "small"|"medium"|"large"|"more" }`.
-- `app.isSaved(model)` true when downloaded. `app.modelUsable(model)` false if the GPU can't run it.
+- `app.isSaved(model)` true when downloaded. `app.modelUsable(model)` false if the GPU can't run it. `app.modelFits(model)` false when it needs more GPU memory than this device allows.
+- `app.memory.budgetMB()` GPU memory models may use; `app.memory.estimateMB(model, ctx)` (measured on this device when known); `app.gpuProbe.result()` the memory test result.
 - `app.models.fmtBytes(n)` -> "203 MB".
 
 ## Chats: `app.chats`
@@ -61,7 +62,10 @@ A project: `{ id, name, instructions, defaultModel, autoDeleteDays }`.
 ## Other
 - `app.device.getDeviceInfo()`, `app.device.gpuLabel(app.gpu)`, `app.gpu.available`, `app.gpu.shaderF16`.
 - `app.install.isStandalone()`, `app.install.canPrompt()`, `app.install.promptInstall()`.
-- `app.benchmark.runBenchmark(app.llm, { reps, onStep })`.
+- `app.benchmark.runBenchmark(app.llm, { preset: "quick" | "standard" | "thorough", onStep })`; `app.benchmark.PRESETS`.
+- Chat attachments: `app.chatImages` (images for vision models), `app.chatDocs` (documents: `extract(file)`, `save(chatId, {name, text})`, `systemMessage(chatId, messages, ctx)`).
+- `app.chatSummary.summaryMessage(chat)` / `visibleRange(chat)`: long chats send a summary of messages that no longer fit.
+- `app.backup.create()`, `app.backup.inspect(file)`, `app.backup.restore(doc)`: one-file backup of everything except models.
 - `app.route()` re-renders the current page.
 
 ## UI helpers (not part of `app`; import from js/ui/dom.js)

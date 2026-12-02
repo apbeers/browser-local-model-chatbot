@@ -6,6 +6,9 @@ import { installHelp } from "../install-help.js";
 import { autoDeleteSelect } from "./models.js";
 import { openThemeMaker } from "./theme-maker.js";
 import { gpuLimitControls } from "../gpu-limit.js";
+import { deviceSummaryEl } from "../device-summary.js";
+import { backupControls } from "../backup-ui.js";
+import { SHORTCUTS } from "../shortcuts.js";
 
 const card = (...kids) => h("div", { class: "card" }, ...kids);
 const note = (text) => h("p", { class: "note" }, text);
@@ -149,7 +152,13 @@ export async function render(root) {
         h("dt", null, "GPU"),
         h("dd", null, app.device.gpuLabel(info.gpu) + (info.gpu.available ? (info.gpu.shaderF16 ? " · f16" : " · f32 only") : "")),
       ),
-      info.gpu.available ? h("div", { style: "margin-top:14px;padding-top:14px;border-top:1px solid var(--border)", id: "gpu-limit" }, gpuLimitControls()) : null,
+      info.gpu.available
+        ? h("div", { style: "margin-top:14px;padding-top:14px;border-top:1px solid var(--border)", id: "gpu-limit" }, gpuLimitControls(() => {
+            const old = document.getElementById("device-summary");
+            if (old) old.replaceChildren(deviceSummaryEl());
+          }))
+        : null,
+      info.gpu.available ? h("div", { style: "margin-top:14px;padding-top:14px;border-top:1px solid var(--border)", id: "device-summary" }, deviceSummaryEl()) : null,
     ),
   );
 
@@ -249,6 +258,15 @@ export async function render(root) {
       ),
     ),
   );
+
+  // Keyboard shortcuts
+  page.append(
+    h("h2", { id: "shortcuts" }, "Keyboard shortcuts"),
+    card(h("dl", { class: "kv" }, SHORTCUTS.flatMap(([keys, what]) => [h("dt", null, h("kbd", null, keys)), h("dd", null, what)]))),
+  );
+
+  // Backup
+  page.append(h("h2", { id: "backup" }, "Back up and restore"), card(backupControls()));
 
   // Data
   page.append(

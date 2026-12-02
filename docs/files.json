@@ -40,7 +40,7 @@
    "path": "js/ui/chat/model-picker.js",
    "summary": "The model dropdown and Load button; loadModel().",
    "doc": "components/model-picker.md",
-   "lines": 142
+   "lines": 186
   },
   {
    "path": "js/ui/chat/chat-actions.js",
@@ -58,7 +58,7 @@
    "path": "js/ui/main.js",
    "summary": "Entry point: starts the app and switches pages.",
    "doc": "components/main.md",
-   "lines": 186
+   "lines": 188
   },
   {
    "path": "js/ui/dom.js",
@@ -82,19 +82,19 @@
    "path": "js/ui/views/settings.js",
    "summary": "Settings page.",
    "doc": "components/views.md",
-   "lines": 293
+   "lines": 311
   },
   {
    "path": "js/ui/views/models.js",
    "summary": "Models page: downloads, storage, auto-delete.",
    "doc": "components/views.md",
-   "lines": 278
+   "lines": 280
   },
   {
    "path": "js/ui/views/benchmark.js",
    "summary": "Benchmark page.",
    "doc": "components/views.md",
-   "lines": 131
+   "lines": 161
   },
   {
    "path": "js/ui/views/dashboard.js",

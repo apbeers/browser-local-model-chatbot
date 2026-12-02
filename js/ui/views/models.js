@@ -1,6 +1,7 @@
 // Models page: quick-select models grouped by size, what's saved in this
 // browser (OPFS), auto-delete settings and deletion.
 import { app } from "../../core/api.js";
+import { deviceSummaryEl } from "../device-summary.js";
 import { h, icons, toast, confirmDialog, fmtNum, relTime } from "../dom.js";
 
 const { cacheInfo, deleteModelFromCache, deleteOrphans, deleteAllModelCache, fmtBytes, GROUP_LABELS } = app.models;
@@ -146,6 +147,7 @@ export async function render(root) {
   }
   if (actions.childNodes.length) summary.append(actions);
   page.append(summary);
+  if (app.gpu && app.gpu.available) page.append(h("div", { class: "card" }, deviceSummaryEl()));
 
   // ---- Model cards ----
   const card = (m) => {

@@ -27,10 +27,23 @@ export const PROMPTS = [
   },
 ];
 
+// Presets: the same prompts everywhere, so a "standard" run on one device can be
+// compared with a "standard" run on another.
+export const PRESETS = [
+  { key: "quick", label: "Quick", reps: 1, prompts: ["short", "medium"], about: "2 prompts once (about 30 s on a phone)" },
+  { key: "standard", label: "Standard", reps: 2, prompts: null, about: "all 3 prompts twice: the one to compare devices with" },
+  { key: "thorough", label: "Thorough", reps: 5, prompts: null, about: "all 3 prompts five times: steadier medians" },
+];
+export const presetByKey = (k) => PRESETS.find((p) => p.key === k) || PRESETS[1];
+
 // Runs the suite on the loaded model. onStep({done, total, label}) reports progress.
-export async function runBenchmark(llm, { reps = 2, onStep, signal } = {}) {
+// preset: a PRESETS key (sets reps and prompts); reps overrides it.
+export async function runBenchmark(llm, { preset, reps, onStep, signal } = {}) {
   if (!llm.modelId) throw new Error("Load a model first");
-  const total = 1 + PROMPTS.length * reps;
+  const pre = presetByKey(preset);
+  reps = reps || pre.reps;
+  const prompts = pre.prompts ? PROMPTS.filter((p) => pre.prompts.includes(p.key)) : PROMPTS;
+  const total = 1 + prompts.length * reps;
   let done = 0;
   const results = [];
   const step = (label) => onStep && onStep({ done, total, label });
@@ -40,13 +53,13 @@ export async function runBenchmark(llm, { reps = 2, onStep, signal } = {}) {
     const { gen } = await llm.generate(p.messages, {
       kind: warmup ? "benchmark-warmup" : "benchmark",
       request: { temperature: 0, top_p: 1, seed: 42, max_tokens: p.maxTokens },
-      meta: { bench: { suite: SUITE, prompt: p.key, rep, warmup } },
+      meta: { bench: { suite: SUITE, prompt: p.key, rep, warmup, preset: pre.key } },
     });
     done++;
     if (!warmup) results.push(gen);
   };
   await run(PROMPTS[0], 0, true); // compiles shaders / warms caches; not counted
-  for (let rep = 0; rep < reps; rep++) for (const p of PROMPTS) await run(p, rep, false);
+  for (let rep = 0; rep < reps; rep++) for (const p of prompts) await run(p, rep, false);
   step("Done");
   return results;
 }

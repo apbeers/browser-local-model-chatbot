@@ -29,6 +29,7 @@ import * as gpuProbe from "./gpu-probe.js";
 import * as chatImages from "./chat-images.js";
 import * as chatSummary from "./chat-summary.js";
 import * as chatDocs from "./chat-docs.js";
+import * as backup from "./backup.js";
 import * as timeline from "./timeline.js";
 import * as install from "./install.js";
 import * as device from "./device.js";
@@ -89,6 +90,8 @@ export const app = {
   chatSummary,
   /** Documents attached to chats: isDocument(file), extract(file), save(chatId, {name, text}), systemMessage(chatId, messages, ctx). */
   chatDocs,
+  /** Back up everything (except models) to one file and restore it: create(), inspect(file), restore(doc). */
+  backup,
   /** Measures this device's real GPU memory limit: measure({onProgress, signal}), result(), usableMB(), clearResult(), STOP_REASONS. */
   gpuProbe,
   /** Memory/crash timeline: read({from, to}), lastCrash(), logCrash(kind, msg), clear(). */

@@ -99,9 +99,53 @@ export function updateLoadButton() {
   $("modelSelect").disabled = st === "loading" || st === "generating";
 }
 
+// Not enough room for a download: offer to delete the models used least
+// recently (never the loaded one) until it fits. Returns false to cancel.
+async function makeRoom(m) {
+  let est;
+  try {
+    est = await navigator.storage.estimate();
+  } catch {
+    return true;
+  }
+  if (!est || !est.quota || m.bytes == null) return true;
+  const have = app.scan && app.scan.byModel[m.id] ? app.scan.byModel[m.id].bytes : 0; // partly downloaded already
+  const need = m.bytes - have;
+  const margin = Math.max(200 * 1048576, est.quota * 0.05); // the browser needs room too
+  const free = est.quota - est.usage;
+  if (need + margin <= free) return true;
+  const fmt = app.models.fmtBytes;
+  const usage = await app.settings.getUsage().catch(() => ({}));
+  const candidates = app.catalog.all
+    .filter((x) => x.id !== m.id && x.id !== app.llm.modelId && app.scan && app.scan.byModel[x.id] && app.scan.byModel[x.id].bytes)
+    .sort((a, b) => (usage[a.id] || 0) - (usage[b.id] || 0));
+  const pickList = [];
+  let freed = 0;
+  for (const x of candidates) {
+    if (need + margin <= free + freed) break;
+    pickList.push(x);
+    freed += app.scan.byModel[x.id].bytes;
+  }
+  if (need + margin > free + freed) {
+    await confirmDialog("Not enough storage", `${m.label} needs ${fmt(need)}, and this site has ${fmt(Math.max(0, free))} free of ${fmt(est.quota)}${candidates.length ? ", even after deleting every other model" : ""}. Free up space on the device (or delete chats and apps in Storage) and try again.`, "OK", false);
+    return false;
+  }
+  const ok = await confirmDialog(
+    "Make room for this model?",
+    `${m.label} needs ${fmt(need)} but only ${fmt(Math.max(0, free - margin))} is free. Delete ${pickList.length === 1 ? "the model" : `these ${pickList.length} models`} you used least recently (${pickList.map((x) => x.label).join(", ")}, ${fmt(freed)})? ${pickList.length === 1 ? "It downloads" : "They download"} again if you use ${pickList.length === 1 ? "it" : "them"} later.`,
+    "Delete and download",
+  );
+  if (!ok) return false;
+  for (const x of pickList) await app.models.deleteModelFromCache(x, app.scan, app.catalog);
+  await app.refreshModels();
+  toast(`Deleted ${pickList.length} model${pickList.length === 1 ? "" : "s"} to make room`);
+  return true;
+}
+
 // Asks before downloads of 1 GB or more. Returns false if the user cancels.
 async function confirmDownload(m) {
   if (app.isSaved(m) || navigator.onLine === false) return true;
+  if (!(await makeRoom(m))) return false;
   const mobile = /Android|iPhone|iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
   const big = m.bytes == null ? m.vramMB > 1500 : m.bytes >= 1e9;
   if (!big) return true;
