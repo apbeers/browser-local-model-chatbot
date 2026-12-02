@@ -76,11 +76,25 @@ export async function showChat(id) {
     if (p && p.defaultModel) selectModel(p.defaultModel);
   }
   app.currentChatId = state.chat.id;
+  await recoverPartialReply(state.chat);
   await syncToolsSelect();
   $("title").textContent = state.chat.messages.length ? state.chat.title : "Chat";
   await renderProjectBar();
   renderMessages();
   renderStats();
+}
+
+// A reply is saved as chat.pending every few seconds while it streams. If the
+// page closed (iOS often kills it in the background), keep what arrived.
+let generatingChatId = null;
+async function recoverPartialReply(chat) {
+  if (!chat.pending || generatingChatId === chat.id) return;
+  const p = chat.pending;
+  delete chat.pending;
+  if (p.content) {
+    chat.messages.push({ role: "assistant", content: p.content, at: p.at, model: p.model, modelLabel: p.modelLabel, error: "The page closed before this reply finished.", stats: { finishReason: "interrupted" } });
+  }
+  await app.chats.saveChat(chat);
 }
 
 // The chat's tool mode, else its project's, else the app setting.
@@ -127,7 +141,23 @@ function renderMessages({ afterReply = false } = {}) {
   const last = chat.messages.length - 1;
   const s = scroller();
   const top = s.scrollTop;
-  box.replaceChildren(...chat.messages.map((m, i) => messageEl(m, { chatId: chat.id, onRegenerate: i === last && m.role === "assistant" ? regenerate : null })));
+  const lastAssistant = chat.messages[last] && chat.messages[last].role === "assistant" ? chat.messages[last] : null;
+  const canContinue = lastAssistant && lastAssistant.content && lastAssistant.stats && ["length", "interrupted"].includes(lastAssistant.stats.finishReason);
+  const { start } = app.chatSummary.visibleRange(chat);
+  box.replaceChildren(
+    ...chat.messages.map((m, i) => {
+      const el = messageEl(m, {
+        chatId: chat.id,
+        onRegenerate: i === last && m.role === "assistant" ? regenerate : null,
+        onContinue: i === last && canContinue ? continueReply : null,
+        onEdit: m.role === "user" ? (text) => editAndResend(i, text) : null,
+      });
+      if (start && i === start) return [h("div", { class: "summary-note", title: chat.summary.text }, "Earlier messages are summarized for the model (they no longer fit its memory). Tap to read the summary."), el];
+      return el;
+    }).flat(),
+  );
+  const note = box.querySelector(".summary-note");
+  if (note) note.onclick = () => toast(chat.summary.text, 12000);
   if (afterReply && !follow) s.scrollTop = top;
   else scrollToBottom();
 }
@@ -205,24 +235,69 @@ async function regenerate() {
   const chat = state.chat;
   if (!chat || app.llm.state === "generating" || app.llm.state === "loading") return;
   if (chat.messages[chat.messages.length - 1]?.role === "assistant") chat.messages.pop();
+  app.chatSummary.trimSummary(chat);
   if (!(await ensureModel())) return;
   renderMessages();
   await runAssistant();
 }
 
-async function runAssistant() {
+// Edit an earlier user message: the replies after it are replaced by a new one.
+async function editAndResend(index, text) {
+  const chat = state.chat;
+  if (!chat || app.llm.state === "generating" || app.llm.state === "loading") return;
+  const m = chat.messages[index];
+  text = (text || "").trim();
+  if (!m || (!text && !(m.images && m.images.length))) return;
+  const removed = chat.messages.slice(index + 1);
+  await app.chatImages.removeImages(chat.id, removed.flatMap((x) => x.images || []));
+  chat.messages = chat.messages.slice(0, index + 1);
+  m.content = text;
+  m.editedAt = Date.now();
+  app.chatSummary.trimSummary(chat);
+  if (index === 0 && text) chat.title = app.chats.titleFrom(text);
+  await app.chats.saveChat(chat);
+  app.emit("usage", { event: "message-edited" });
+  renderMessages();
+  if (!(await ensureModel())) return;
+  await runAssistant();
+}
+
+// The last reply stopped early (length limit, Stop, page closed): ask for the rest.
+async function continueReply() {
+  const chat = state.chat;
+  const last = chat && chat.messages[chat.messages.length - 1];
+  if (!last || last.role !== "assistant" || app.llm.state === "generating" || app.llm.state === "loading") return;
+  if (!(await ensureModel())) return;
+  app.emit("usage", { event: "reply-continued" });
+  await runAssistant({ continueMsg: last });
+}
+
+// opts.continueMsg: the unfinished last reply to extend instead of adding a new one.
+async function runAssistant({ continueMsg = null } = {}) {
   const chat = state.chat;
   const project = await app.projects.getProject(chat.projectId);
+  // Long chats: messages before the summary are replaced by it (chat-summary.js).
+  const { start } = app.chatSummary.visibleRange(chat);
   // Images: a vision model sees the newest one; others get "[image]" notes.
   const vision = !!(app.llm.model && app.llm.model.vision);
-  const history = await app.chatImages.toModelMessages(chat.id, chat.messages, { vision });
+  const history = await app.chatImages.toModelMessages(chat.id, chat.messages.slice(start), { vision });
+  const sum = app.chatSummary.summaryMessage(chat);
+  if (sum) history.unshift(sum);
   if (project && project.instructions) history.unshift({ role: "system", content: project.instructions });
+  if (continueMsg) history.push({ role: "user", content: "Continue exactly where your last reply stopped. Don't repeat anything you already wrote." });
   // The tool-calling steps are text-only, so a message with an image skips them.
   const imageTurn = vision && typeof history[history.length - 1].content !== "string";
-  const mode = imageTurn ? "off" : await toolsModeFor(chat);
+  const mode = imageTurn || continueMsg ? "off" : await toolsModeFor(chat);
+  const prefix = continueMsg ? continueMsg.content : "";
   const stream = streamingEl(app.llm.model.label);
+  if (continueMsg) {
+    const els = $("messages").querySelectorAll(".msg");
+    if (els.length) els[els.length - 1].remove();
+    stream.update(prefix, "Continuing…");
+  }
   $("messages").append(stream.el);
   scrollToBottom();
+  generatingChatId = chat.id;
 
   state.live = { tokens: 0, tFirst: null, tps: null };
   let latest = "";
@@ -230,7 +305,7 @@ async function runAssistant() {
   const paint = () => {
     frame = null;
     const lv = state.live;
-    stream.update(latest, lv && lv.tps ? `${fmtNum(lv.tps)} tok/s · ${lv.tokens} tok` : "Prefilling…");
+    stream.update(prefix + latest, lv && lv.tps ? `${fmtNum(lv.tps)} tok/s · ${lv.tokens} tok` : "Prefilling…");
     renderStats();
     scrollToBottom(false);
   };
@@ -244,7 +319,23 @@ async function runAssistant() {
     if (!frame) frame = requestAnimationFrame(paint);
   };
 
-  const msg = { role: "assistant", content: "", at: Date.now(), model: app.llm.modelId, modelLabel: app.llm.model.label };
+  const msg = continueMsg || { role: "assistant", content: "", at: Date.now(), model: app.llm.modelId, modelLabel: app.llm.model.label };
+  // Save what has arrived every few seconds, so a closed page keeps it (recoverPartialReply).
+  let saving = false;
+  const saveTimer = setInterval(async () => {
+    if (saving || !latest) return;
+    saving = true;
+    chat.pending = { content: prefix + latest, at: msg.at, model: msg.model, modelLabel: msg.modelLabel };
+    if (continueMsg) chat.messages.pop(); // the pending copy replaces it until the reply ends
+    try {
+      await app.chats.saveChat(chat);
+    } catch {
+      /* try again next time */
+    }
+    if (continueMsg) chat.messages.push(continueMsg);
+    saving = false;
+  }, 3000);
+  let dropped = 0;
   try {
     let messages = history;
     if (mode !== "off") {
@@ -262,7 +353,10 @@ async function runAssistant() {
     }
     const res = await app.llm.generate(messages, { onToken, conversationId: chat.id, projectId: chat.projectId });
     const { text, gen } = res;
-    msg.content = text;
+    dropped = res.droppedMessages || 0;
+    const before = continueMsg && continueMsg.stats && continueMsg.stats.completionTokens;
+    msg.content = prefix + text;
+    delete msg.error;
     msg.stats = {
       promptTokens: gen.promptTokens,
       completionTokens: gen.completionTokens,
@@ -275,14 +369,29 @@ async function runAssistant() {
       finishReason: gen.finishReason,
       droppedMessages: res.droppedMessages || 0,
     };
+    if (before) msg.stats.completionTokens += before;
+    if (continueMsg) msg.continued = (msg.continued || 0) + 1;
   } catch (err) {
-    msg.content = latest;
+    msg.content = prefix + latest;
     msg.error = err && err.message ? err.message : String(err);
     if (app.llm.state === "error") showBanner("The GPU device was lost. Load the model again to continue.", true);
   }
+  clearInterval(saveTimer);
+  while (saving) await new Promise((r) => setTimeout(r, 50));
   if (frame) cancelAnimationFrame(frame);
   state.live = null;
-  chat.messages.push(msg);
+  delete chat.pending;
+  if (!continueMsg) chat.messages.push(msg);
+  // Messages were dropped to fit the context: summarize them so later turns keep the gist.
+  if (dropped && !msg.error && app.llm.state === "ready") {
+    stream.update(msg.content, "Summarizing earlier messages…");
+    try {
+      if (await app.chatSummary.summarize(app.llm, chat, start, dropped)) app.emit("usage", { event: "chat-summarized" });
+    } catch (e) {
+      console.warn("summary failed", e);
+    }
+  }
+  generatingChatId = null;
   await app.chats.saveChat(chat);
   if (state.chat === chat) renderMessages({ afterReply: true });
   renderStats();

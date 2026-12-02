@@ -175,7 +175,9 @@ export async function render(root) {
           m.params ? h("span", null, `${fmtNum(m.params, 2)}B params`) : null,
           h("span", null, m.quant),
           h("span", null, m.bytes != null ? `Download ${fmtBytes(m.bytes)}` : "Download size unknown"),
-          h("span", null, `GPU memory ≈ ${fmtNum(m.vramMB / 1024, 1)} GB`),
+          app.memory.measuredUse(m.id)
+            ? h("span", { title: `Highest GPU memory seen on this device at ${app.memory.measuredUse(m.id).ctx} tokens of context` }, `GPU memory ${fmtNum(app.memory.measuredUse(m.id).mb / 1024, 2)} GB (measured here)`)
+            : h("span", null, `GPU memory ≈ ${fmtNum(m.vramMB / 1024, 1)} GB`),
           h("span", null, `Context ${m.contextWindow || "–"} tokens`),
           info.bytes ? h("span", null, `Using ${fmtBytes(info.bytes)}`) : null,
           info.bytes && usage[m.id] ? h("span", null, `Last used ${relTime(usage[m.id])}`) : null,

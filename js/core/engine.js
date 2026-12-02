@@ -157,6 +157,7 @@ export class LLM extends EventTarget {
       setTimeout(() => {
         session.r.load.gpuMB = Math.round(this.gpu.bytes / 1048576);
         session.saveNow();
+        if (this.modelId === modelId) memory.recordUse(modelId, this.gpu.peak / 1048576, contextWindow);
       }, 800);
       touchModel(modelId).catch(() => {});
       this.modelId = modelId;
@@ -373,6 +374,7 @@ export class LLM extends EventTarget {
       temperature: req.temperature ?? null,
     };
     if (meta) Object.assign(gen, meta);
+    memory.recordUse(this.modelId, gen.gpuPeakMB, gen.contextWindow);
     if (this.session) await this.session.addGeneration(gen);
     touchModel(this.modelId).catch(() => {});
     this.emit("generation", gen);

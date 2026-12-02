@@ -35,11 +35,46 @@ export function estimatedBudgetMB() {
   return Math.min(12000, Math.round(gb * 1024 * 0.6) + (gb >= 8 ? 2000 : 0));
 }
 
-// GPU memory a model needs: WebLLM's estimate at 4k context, plus the bigger KV cache for longer contexts.
+// What models really used on this device: {modelId: {mb, ctx, at}}, the highest
+// GPU memory seen while loaded (load and every reply's peak), measured in the
+// engine's worker. Kept in localStorage, so it's per browser like the limit.
+const USED_KEY = "modelGpuMB";
+function usedTable() {
+  try {
+    return JSON.parse(localStorage.getItem(USED_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
+/** The measured need of a model on this device ({mb, ctx, at}) or null. */
+export const measuredUse = (modelId) => usedTable()[modelId] || null;
+
+/** Records GPU memory a model was seen using (keeps the highest per model and context size). */
+export function recordUse(modelId, mb, ctx) {
+  if (!modelId || !(mb > 0)) return;
+  const all = usedTable();
+  const prev = all[modelId];
+  // A new context size replaces the record; the same one keeps the highest number.
+  if (prev && prev.ctx === ctx && prev.mb >= mb) return;
+  all[modelId] = { mb: Math.round(mb), ctx: ctx || 4096, at: Date.now() };
+  try {
+    localStorage.setItem(USED_KEY, JSON.stringify(all));
+  } catch {
+    /* private mode */
+  }
+}
+
+const kvScale = (ctx) => 1 + 0.12 * Math.max(0, ctx / 4096 - 1);
+
+// GPU memory a model needs at a context size. Uses what it really used on this
+// device when known (+5%), otherwise WebLLM's estimate at 4k context, scaled for
+// the bigger KV cache of longer contexts.
 export function estimateMB(model, contextWindow) {
-  const base = (model && model.vramMB) || 1500;
   const ctx = contextWindow || (model && model.contextWindow) || 4096;
-  return Math.round(base * (1 + 0.12 * Math.max(0, ctx / 4096 - 1)));
+  const seen = model && measuredUse(model.id);
+  if (seen) return Math.round(seen.mb * 1.05 * (kvScale(ctx) / kvScale(seen.ctx)));
+  const base = (model && model.vramMB) || 1500;
+  return Math.round(base * kvScale(ctx));
 }
 
 function info(llm) {

@@ -2494,3 +2494,47 @@ dialog:has(.preview-frame) {
 .st-head h2 {
   margin: 0;
 }
+
+/* Edit and resend (user messages), Continue, summary marker */
+.msg-user-meta {
+  justify-content: flex-end;
+  margin-top: 2px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.msg-user:hover .msg-user-meta,
+.msg-user:focus-within .msg-user-meta,
+.msg-user-meta:has(span) {
+  opacity: 1;
+}
+@media (hover: none) {
+  .msg-user-meta {
+    opacity: 1;
+  }
+}
+.msg-edit {
+  width: min(100%, 640px);
+  margin-left: auto;
+  display: block;
+  resize: vertical;
+}
+.msg-edit-actions {
+  justify-content: flex-end;
+  margin-top: 8px;
+  gap: 8px;
+}
+.msg-continue {
+  min-height: 28px;
+  padding: 2px 12px;
+}
+.summary-note {
+  margin: 6px auto 14px;
+  padding: 6px 12px;
+  max-width: 560px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  cursor: pointer;
+}

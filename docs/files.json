@@ -16,7 +16,7 @@
    "path": "js/ui/chat/message.js",
    "summary": "Draws one chat message (user bubble or assistant reply with stats).",
    "doc": "components/message.md",
-   "lines": 102
+   "lines": 143
   },
   {
    "path": "js/ui/chat/empty-state.js",
@@ -34,7 +34,7 @@
    "path": "js/ui/chat/chat-view.js",
    "summary": "The chat page: opens chats, sends messages, streams replies.",
    "doc": "components/chat-view.md",
-   "lines": 305
+   "lines": 414
   },
   {
    "path": "js/ui/chat/model-picker.js",
@@ -88,7 +88,7 @@
    "path": "js/ui/views/models.js",
    "summary": "Models page: downloads, storage, auto-delete.",
    "doc": "components/views.md",
-   "lines": 276
+   "lines": 278
   },
   {
    "path": "js/ui/views/benchmark.js",
@@ -124,7 +124,7 @@
    "path": "css/app.css",
    "summary": "All default styles (large: prefer css/custom.css).",
    "doc": "CSS_CLASSES.md",
-   "lines": 2497
+   "lines": 2541
   }
  ]
 }

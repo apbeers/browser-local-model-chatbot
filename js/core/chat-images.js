@@ -90,6 +90,19 @@ export async function removeChat(chatId) {
   await remove(`${DIR}/${chatId}`, true);
 }
 
+/** Deletes the images of messages that were removed from a chat (edit and resend). */
+export async function removeImages(chatId, refs) {
+  for (const ref of refs || []) {
+    const key = `${chatId}/${ref.id}`;
+    if (urlCache.has(key)) (URL.revokeObjectURL(urlCache.get(key)), urlCache.delete(key));
+    try {
+      await remove(pathOf(chatId, ref.id));
+    } catch {
+      /* already gone */
+    }
+  }
+}
+
 export async function removeAll() {
   for (const url of urlCache.values()) URL.revokeObjectURL(url);
   urlCache.clear();

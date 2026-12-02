@@ -17,7 +17,8 @@ export function metaParts(m) {
   if (st.contextTokens != null && st.contextWindow) parts.push(`ctx ${st.contextTokens}/${st.contextWindow}`);
   if (st.finishReason === "length") parts.push("hit length limit");
   if (st.finishReason === "interrupted") parts.push("stopped");
-  if (st.droppedMessages) parts.push(`${st.droppedMessages} old msg dropped`);
+  if (st.droppedMessages) parts.push(`${st.droppedMessages} old msg summarized`);
+  if (m.continued) parts.push("continued");
   return parts;
 }
 
@@ -38,10 +39,49 @@ function imagesEl(chatId, images) {
   );
 }
 
-// m: a message object. opts.onRegenerate: shown as a button when given; opts.chatId: for images.
-export function messageEl(m, { onRegenerate, chatId } = {}) {
-  if (m.role === "user")
-    return h("div", { class: "msg msg-user" }, m.images && m.images.length && chatId ? imagesEl(chatId, m.images) : null, m.content ? h("div", { class: "bubble" }, m.content) : null);
+// A user message with an Edit button: editing swaps the bubble for a text box;
+// "Send" calls onEdit(newText), which replaces the replies after it.
+function userEl(m, chatId, onEdit) {
+  const el = h("div", { class: "msg msg-user" });
+  const show = () => {
+    el.replaceChildren(
+      ...[
+        m.images && m.images.length && chatId ? imagesEl(chatId, m.images) : null,
+        m.content ? h("div", { class: "bubble" }, m.content) : null,
+        onEdit ? h("div", { class: "msg-meta msg-user-meta" }, m.editedAt ? h("span", null, "edited") : null, iconBtn("edit", "Edit and resend", edit)) : null,
+      ].filter(Boolean),
+    );
+  };
+  const edit = () => {
+    const box = h("textarea", { class: "input msg-edit", rows: 3, "aria-label": "Edit message" });
+    box.value = m.content || "";
+    const send = () => onEdit(box.value);
+    box.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send();
+      if (e.key === "Escape") show();
+    });
+    el.replaceChildren(
+      ...[m.images && m.images.length && chatId ? imagesEl(chatId, m.images) : null].filter(Boolean),
+      box,
+      h(
+        "div",
+        { class: "row msg-edit-actions" },
+        h("span", { class: "note spacer" }, "Replies after this message are replaced."),
+        h("button", { class: "btn btn-sm", type: "button", onclick: show }, "Cancel"),
+        h("button", { class: "btn btn-sm btn-primary", type: "button", onclick: send }, "Send"),
+      ),
+    );
+    box.focus();
+    box.setSelectionRange(box.value.length, box.value.length);
+  };
+  show();
+  return el;
+}
+
+// m: a message object. opts: chatId (for images); onRegenerate, onContinue and
+// onEdit add those buttons when given.
+export function messageEl(m, { onRegenerate, onContinue, onEdit, chatId } = {}) {
+  if (m.role === "user") return userEl(m, chatId, onEdit);
   const meta = h(
     "div",
     { class: "msg-meta" },
@@ -54,6 +94,7 @@ export function messageEl(m, { onRegenerate, chatId } = {}) {
       }
     }),
     onRegenerate ? iconBtn("redo", "Regenerate", onRegenerate) : null,
+    onContinue ? h("button", { class: "btn btn-sm msg-continue", type: "button", onclick: onContinue }, "Continue") : null,
     metaParts(m).map((p) => h("span", null, p)),
   );
   return h(
