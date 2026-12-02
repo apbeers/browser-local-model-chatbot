@@ -26,7 +26,7 @@ Put new rules in css/custom.css. It loads after app.css, so the same selector wi
 ## Common parts
 - `.btn`, `.btn-primary`, `.btn-danger`, `.btn-sm`, `.icon-btn`.
 - `.card` bordered box. `.input`, `.select` form fields. `.badge`, `.badge.good`, `.badge.bad`.
-- `.toast` pop-up message. `dialog` dialogs; `.dialog-head`, `.dialog-body`.
+- `.notices` (inside `.top-chrome`, under the top bar on every page) holds `.loadbar`, `.banner` (with `.banner-text` and `.banner-close`) and `.toast` (short message); they push the page down instead of covering it. `dialog` dialogs; `.dialog-head`, `.dialog-body`.
 - `.table` data table. `.kpi` number tile on the dashboard. `.chart-card` a chart.
 
 ## Example: rounder bubbles and a wider sidebar

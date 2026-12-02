@@ -14,7 +14,7 @@ import { initVoice } from "./voice.js";
 
 export function showBanner(text, error = false) {
   const b = $("banner");
-  b.textContent = text;
+  $("bannerText").textContent = text;
   b.classList.toggle("error", error);
   b.hidden = false;
 }

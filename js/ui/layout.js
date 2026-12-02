@@ -40,7 +40,11 @@ export function buildLayout(root) {
   e.modelBar = h("div", { class: "model-bar" }, e.modelSelect, e.loadBtn);
   e.statsToggle = h("button", { class: "icon-btn", type: "button", "aria-label": "Toggle live stats", "aria-pressed": "true", title: "Live stats", html: svg("M3 12h4l3-8 4 16 3-8h4") });
 
-  e.banner = h("div", { class: "banner", hidden: true });
+  // Notices: everything that pops up (loading bar, banners, short messages) sits
+  // in one area pinned under the top bar on every page, so it's always visible
+  // and pushes the content (and the chat's live stats) down instead of covering it.
+  e.bannerText = h("span", { class: "banner-text" });
+  e.banner = h("div", { class: "banner", role: "alert", hidden: true }, e.bannerText, h("button", { class: "icon-btn sm banner-close", type: "button", "aria-label": "Dismiss", title: "Dismiss", html: icons.x, onclick: () => (e.banner.hidden = true) }));
   e.loadText = h("span", null, "Loading…");
   e.loadPct = h("span");
   e.loadFill = h("div", { class: "progress-fill" });
@@ -78,7 +82,9 @@ export function buildLayout(root) {
   );
 
   e.views = {};
-  e.views.chat = h("section", { class: "view view-chat", dataset: { view: "chat" } }, e.banner, e.loadbar, e.projectBar, e.statsStrip, e.messages, e.composer);
+  e.toast = h("div", { class: "toast", id: "toast", role: "status", hidden: true });
+  e.notices = h("div", { class: "notices" }, e.loadbar, e.banner, e.toast);
+  e.views.chat = h("section", { class: "view view-chat", dataset: { view: "chat" } }, e.projectBar, e.statsStrip, e.messages, e.composer);
   for (const [id] of NAV.slice(1)) e.views[id] = h("section", { class: "view view-page", dataset: { view: id }, hidden: true });
   e.views.run = h("section", { class: "view view-run", dataset: { view: "run" }, hidden: true });
 
@@ -87,14 +93,15 @@ export function buildLayout(root) {
     { class: "app" },
     e.sidebar,
     e.scrim,
-    h("main", { class: "main" }, (e.topbar = h("header", { class: "topbar" }, e.openSidebar, e.title, e.modelBar, e.statsToggle)), ...Object.values(e.views)),
+    h("main", { class: "main" }, (e.topChrome = h("div", { class: "top-chrome" }, (e.topbar = h("header", { class: "topbar" }, e.openSidebar, e.title, e.modelBar, e.statsToggle)), e.notices)), ...Object.values(e.views)),
   );
-  // The pinned stats bar sits right under the top bar (whose height changes with
-  // the safe area and the model bar), so publish its height as --topbar-h.
+  // The pinned stats bar sits right under the top bar and the notices (whose
+  // height changes with the safe area, the model bar and what's showing), so
+  // publish that height as --topbar-h.
   if (typeof ResizeObserver !== "undefined") {
-    new ResizeObserver(() => document.documentElement.style.setProperty("--topbar-h", e.topbar.offsetHeight + "px")).observe(e.topbar);
+    new ResizeObserver(() => document.documentElement.style.setProperty("--topbar-h", e.topChrome.offsetHeight + "px")).observe(e.topChrome);
   }
-  root.replaceChildren(e.app, h("div", { class: "toast", id: "toast", role: "status", hidden: true }));
+  root.replaceChildren(e.app);
   return e;
 }
 
