@@ -456,7 +456,7 @@ svg {
 }
 
 /* ---------- Chat ---------- */
-/* Notices: loading bar, banners and short messages, pinned under the top bar
+/* Notices: loading bars and banners, pinned under the top bar
    on every page. Hidden ones take no space; visible ones push the page down. */
 .top-chrome {
   flex: none;
@@ -1220,19 +1220,19 @@ dialog::backdrop {
   overflow-y: auto;
 }
 
-/* Short messages: in the notices area under the top bar (see .notices). */
 .toast {
-  display: block;
-  width: fit-content;
-  max-width: calc(100% - 32px);
-  margin: 8px auto 0;
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + var(--safe-b));
+  transform: translateX(-50%);
   background: var(--ink);
   color: var(--page);
-  padding: 8px 16px;
+  padding: 10px 16px;
   border-radius: 999px;
   font-size: 14px;
-  text-align: center;
+  z-index: 60;
   box-shadow: var(--shadow);
+  max-width: calc(100vw - 32px);
 }
 
 /* ---------- Responsive ---------- */

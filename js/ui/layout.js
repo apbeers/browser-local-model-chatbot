@@ -40,7 +40,7 @@ export function buildLayout(root) {
   e.modelBar = h("div", { class: "model-bar" }, e.modelSelect, e.loadBtn);
   e.statsToggle = h("button", { class: "icon-btn", type: "button", "aria-label": "Toggle live stats", "aria-pressed": "true", title: "Live stats", html: svg("M3 12h4l3-8 4 16 3-8h4") });
 
-  // Notices: everything that pops up (loading bar, banners, short messages) sits
+  // Notices: loading bars and banners sit
   // in one area pinned under the top bar on every page, so it's always visible
   // and pushes the content (and the chat's live stats) down instead of covering it.
   e.bannerText = h("span", { class: "banner-text" });
@@ -82,8 +82,7 @@ export function buildLayout(root) {
   );
 
   e.views = {};
-  e.toast = h("div", { class: "toast", id: "toast", role: "status", hidden: true });
-  e.notices = h("div", { class: "notices" }, e.loadbar, e.banner, e.toast);
+  e.notices = h("div", { class: "notices" }, e.loadbar, e.banner);
   e.views.chat = h("section", { class: "view view-chat", dataset: { view: "chat" } }, e.projectBar, e.statsStrip, e.messages, e.composer);
   for (const [id] of NAV.slice(1)) e.views[id] = h("section", { class: "view view-page", dataset: { view: id }, hidden: true });
   e.views.run = h("section", { class: "view view-run", dataset: { view: "run" }, hidden: true });
@@ -101,7 +100,9 @@ export function buildLayout(root) {
   if (typeof ResizeObserver !== "undefined") {
     new ResizeObserver(() => document.documentElement.style.setProperty("--topbar-h", e.topChrome.offsetHeight + "px")).observe(e.topChrome);
   }
-  root.replaceChildren(e.app);
+  // Short messages ("… is ready", "App updated") float at the bottom as bubbles.
+  e.toast = h("div", { class: "toast", id: "toast", role: "status", hidden: true });
+  root.replaceChildren(e.app, e.toast);
   return e;
 }
 
