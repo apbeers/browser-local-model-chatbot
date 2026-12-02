@@ -1,8 +1,9 @@
 // Renders one chat message. User messages are plain text; assistant messages
 // are Markdown with a row of stats underneath.
-import { h, iconBtn, toast, fmtNum, fmtMs, modal } from "../dom.js";
+import { h, iconBtn, icons, toast, fmtNum, fmtMs, modal } from "../dom.js";
 import { app } from "../../core/api.js";
 import { renderMarkdown } from "../markdown.js";
+import { speak, canSpeak } from "./voice.js";
 
 // The stats line under an assistant reply, as a list of short strings.
 export function metaParts(m) {
@@ -39,6 +40,32 @@ function imagesEl(chatId, images) {
   );
 }
 
+// Documents attached to a message; tap one to see its text.
+function docsEl(chatId, docs) {
+  return h(
+    "div",
+    { class: "msg-docs" },
+    docs.map((d) =>
+      h(
+        "button",
+        {
+          class: "msg-doc",
+          type: "button",
+          title: d.name,
+          onclick: async () => {
+            const doc = await app.chatDocs.read(chatId, d.id).catch(() => null);
+            if (!doc) return toast("This document was deleted.");
+            const text = doc.chunks.join("\n\n");
+            modal(d.name, h("div", null, h("p", { class: "note" }, `${doc.chars.toLocaleString()} characters in ${doc.chunks.length} passages. The model gets the whole text when it fits, otherwise the passages that match the conversation.`), h("pre", { class: "storage-view" }, text.length > 60000 ? text.slice(0, 60000) + "\n…" : text)));
+          },
+        },
+        h("span", { html: icons.file }),
+        h("span", null, d.name),
+      ),
+    ),
+  );
+}
+
 // A user message with an Edit button: editing swaps the bubble for a text box;
 // "Send" calls onEdit(newText), which replaces the replies after it.
 function userEl(m, chatId, onEdit) {
@@ -47,6 +74,7 @@ function userEl(m, chatId, onEdit) {
     el.replaceChildren(
       ...[
         m.images && m.images.length && chatId ? imagesEl(chatId, m.images) : null,
+        m.docs && m.docs.length && chatId ? docsEl(chatId, m.docs) : null,
         m.content ? h("div", { class: "bubble" }, m.content) : null,
         onEdit ? h("div", { class: "msg-meta msg-user-meta" }, m.editedAt ? h("span", null, "edited") : null, iconBtn("edit", "Edit and resend", edit)) : null,
       ].filter(Boolean),
@@ -93,6 +121,7 @@ export function messageEl(m, { onRegenerate, onContinue, onEdit, chatId } = {}) 
         toast("Copy failed");
       }
     }),
+    canSpeak() && m.content ? iconBtn("speaker", "Read aloud", (e) => speak(m.content, e.currentTarget)) : null,
     onRegenerate ? iconBtn("redo", "Regenerate", onRegenerate) : null,
     onContinue ? h("button", { class: "btn btn-sm msg-continue", type: "button", onclick: onContinue }, "Continue") : null,
     metaParts(m).map((p) => h("span", null, p)),

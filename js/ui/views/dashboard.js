@@ -21,6 +21,7 @@ const KINDS = [
   ["all", "Everything"],
   ["chat", "Chats"],
   ["benchmark", "Benchmarks"],
+  ["compare", "Comparisons"],
   ["builder", "Studio / themes"],
 ];
 
@@ -32,6 +33,7 @@ function kindOf(g) {
   const k = g.kind || "chat";
   if (k.startsWith("builder")) return "builder";
   if (k === "benchmark-warmup") return "warmup";
+  if (k === "summary") return "chat"; // summaries of long chats
   return k;
 }
 

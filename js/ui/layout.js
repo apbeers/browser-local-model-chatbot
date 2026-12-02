@@ -9,6 +9,7 @@ export const NAV = [
   ["models", "Models", "M4 7l8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4"],
   ["dashboard", "Stats dashboard", "M4 20V10M10 20V4M16 20v-7M22 20H2"],
   ["benchmark", "Benchmark", "M12 21a9 9 0 1 1 9-9M12 12l5-5"],
+  ["compare", "Compare models", "M4 4h7v16H4zM13 4h7v16h-7"],
   ["studio", "Studio", "M4 20h4L19 9l-4-4L4 16zM14 6l4 4"],
   ["storage", "Storage", "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"],
   ["settings", "Settings", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"],
@@ -61,15 +62,16 @@ export function buildLayout(root) {
     h("option", { value: "offline" }, "Offline tools"),
     h("option", { value: "web" }, "Tools + web"),
   );
-  // Images for vision models (shown only when the selected model reads images).
-  e.attachBtn = h("button", { class: "attach-btn", type: "button", "aria-label": "Attach an image", title: "Attach an image", hidden: true, html: icons.image });
-  e.fileInput = h("input", { type: "file", accept: "image/*", hidden: true, "aria-hidden": "true", tabindex: "-1" });
+  // Documents (any model) and images (models that read images): ui/chat/attachments.js.
+  e.attachBtn = h("button", { class: "attach-btn", type: "button", "aria-label": "Attach a document", title: "Attach a document", html: icons.clip });
+  e.micBtn = h("button", { class: "attach-btn mic-btn", type: "button", "aria-label": "Dictate a message", title: "Dictate a message", "aria-pressed": "false", hidden: true, html: icons.mic });
+  e.fileInput = h("input", { type: "file", hidden: true, "aria-hidden": "true", tabindex: "-1" });
   e.attachTray = h("div", { class: "attach-tray", hidden: true });
   e.composer = h(
     "form",
     { class: "composer", autocomplete: "off" },
     e.attachTray,
-    h("div", { class: "composer-inner" }, e.toolsSelect, e.attachBtn, e.prompt, e.sendBtn, e.fileInput),
+    h("div", { class: "composer-inner" }, e.toolsSelect, e.attachBtn, e.prompt, e.micBtn, e.sendBtn, e.fileInput),
     h("div", { class: "composer-hint" }, "Runs entirely on this device. Nothing leaves your browser."),
   );
 

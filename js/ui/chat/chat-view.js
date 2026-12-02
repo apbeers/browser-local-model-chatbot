@@ -10,6 +10,7 @@ import { renderStats } from "./stats-strip.js";
 import { loadModel, selectModel } from "./model-picker.js";
 import { editProject } from "./chat-actions.js";
 import { initAttachments, hasPending, takePending } from "./attachments.js";
+import { initVoice } from "./voice.js";
 
 export function showBanner(text, error = false) {
   const b = $("banner");
@@ -30,6 +31,7 @@ function autosize() {
 export function initChatView() {
   watchUserScroll();
   initAttachments();
+  initVoice();
   $("composer").addEventListener("submit", (e) => {
     e.preventDefault();
     if (app.llm.state === "generating") app.llm.interrupt();
@@ -215,12 +217,15 @@ export async function send(text) {
   $("prompt").value = "";
   autosize();
   const chat = state.chat;
-  // Attached images are saved with the chat; the message keeps references.
+  // Attachments are saved with the chat; the message keeps references.
+  const attached = takePending();
   const images = [];
-  for (const img of takePending()) images.push(await app.chatImages.save(chat.id, img));
-  if (!chat.messages.length) chat.title = text ? app.chats.titleFrom(text) : "Image";
+  for (const img of attached.images) images.push(await app.chatImages.save(chat.id, img));
+  const docs = [];
+  for (const d of attached.docs) docs.push(await app.chatDocs.save(chat.id, d));
+  if (!chat.messages.length) chat.title = text ? app.chats.titleFrom(text) : docs.length ? docs[0].name : "Image";
   chat.modelId = app.llm.modelId;
-  chat.messages.push({ role: "user", content: text, at: Date.now(), ...(images.length ? { images } : {}) });
+  chat.messages.push({ role: "user", content: text, at: Date.now(), ...(images.length ? { images } : {}), ...(docs.length ? { docs } : {}) });
   if ($("messages").querySelector(".empty-state")) $("messages").replaceChildren();
   $("messages").append(messageEl(chat.messages[chat.messages.length - 1], { chatId: chat.id }));
   scrollToBottom();
@@ -250,6 +255,7 @@ async function editAndResend(index, text) {
   if (!m || (!text && !(m.images && m.images.length))) return;
   const removed = chat.messages.slice(index + 1);
   await app.chatImages.removeImages(chat.id, removed.flatMap((x) => x.images || []));
+  await app.chatDocs.removeDocs(chat.id, removed.flatMap((x) => x.docs || []));
   chat.messages = chat.messages.slice(0, index + 1);
   m.content = text;
   m.editedAt = Date.now();
@@ -283,6 +289,9 @@ async function runAssistant({ continueMsg = null } = {}) {
   const history = await app.chatImages.toModelMessages(chat.id, chat.messages.slice(start), { vision });
   const sum = app.chatSummary.summaryMessage(chat);
   if (sum) history.unshift(sum);
+  // Attached documents: the passages that match the conversation (chat-docs.js).
+  const docMsg = await app.chatDocs.systemMessage(chat.id, chat.messages, app.llm.contextWindow);
+  if (docMsg) history.unshift(docMsg);
   if (project && project.instructions) history.unshift({ role: "system", content: project.instructions });
   if (continueMsg) history.push({ role: "user", content: "Continue exactly where your last reply stopped. Don't repeat anything you already wrote." });
   // The tool-calling steps are text-only, so a message with an image skips them.

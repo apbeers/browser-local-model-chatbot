@@ -124,7 +124,9 @@ export async function toModelMessages(chatId, messages, { vision = false } = {})
     const m = messages[i];
     const imgs = m.images || [];
     if (!imgs.length) {
-      out.push({ role: m.role, content: m.content });
+      // A message with only a document attached asks about it.
+      const docOnly = !m.content && m.docs && m.docs.length;
+      out.push({ role: m.role, content: docOnly ? `Summarize ${m.docs.length === 1 ? "the attached document" : "the attached documents"}.` : m.content });
       continue;
     }
     if (i === newest) {

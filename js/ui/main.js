@@ -15,12 +15,13 @@ const VIEWS = {
   models: () => import("./views/models.js"),
   dashboard: () => import("./views/dashboard.js"),
   benchmark: () => import("./views/benchmark.js"),
+  compare: () => import("./views/compare.js"),
   studio: () => import("./views/studio.js"),
   settings: () => import("./views/settings.js"),
   run: () => import("./views/run.js"),
   storage: () => import("./views/storage.js"),
 };
-const TITLES = { chat: "Chat", models: "Models", dashboard: "Stats dashboard", benchmark: "Benchmark", studio: "Studio", settings: "Settings", run: "App", storage: "Storage" };
+const TITLES = { chat: "Chat", models: "Models", dashboard: "Stats dashboard", benchmark: "Benchmark", compare: "Compare models", studio: "Studio", settings: "Settings", run: "App", storage: "Storage" };
 
 async function route() {
   const [, view = "chat", id, ...rest] = (location.hash || "#/chat").split("/");

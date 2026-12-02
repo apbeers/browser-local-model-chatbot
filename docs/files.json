@@ -10,13 +10,13 @@
    "path": "js/ui/layout.js",
    "summary": "Builds the page skeleton: sidebar, top bar, chat area, page sections.",
    "doc": "components/layout.md",
-   "lines": 106
+   "lines": 108
   },
   {
    "path": "js/ui/chat/message.js",
    "summary": "Draws one chat message (user bubble or assistant reply with stats).",
    "doc": "components/message.md",
-   "lines": 143
+   "lines": 172
   },
   {
    "path": "js/ui/chat/empty-state.js",
@@ -34,7 +34,7 @@
    "path": "js/ui/chat/chat-view.js",
    "summary": "The chat page: opens chats, sends messages, streams replies.",
    "doc": "components/chat-view.md",
-   "lines": 414
+   "lines": 423
   },
   {
    "path": "js/ui/chat/model-picker.js",
@@ -58,13 +58,13 @@
    "path": "js/ui/main.js",
    "summary": "Entry point: starts the app and switches pages.",
    "doc": "components/main.md",
-   "lines": 185
+   "lines": 186
   },
   {
    "path": "js/ui/dom.js",
    "summary": "Helpers: h() to create elements, dialogs, toast, number formatting.",
    "doc": "components/dom.md",
-   "lines": 179
+   "lines": 183
   },
   {
    "path": "js/ui/markdown.js",
@@ -100,7 +100,7 @@
    "path": "js/ui/views/dashboard.js",
    "summary": "Stats dashboard: filters and number tiles.",
    "doc": "components/views.md",
-   "lines": 186
+   "lines": 188
   },
   {
    "path": "js/ui/views/dashboard-charts.js",
@@ -124,7 +124,7 @@
    "path": "css/app.css",
    "summary": "All default styles (large: prefer css/custom.css).",
    "doc": "CSS_CLASSES.md",
-   "lines": 2541
+   "lines": 2672
   }
  ]
 }
