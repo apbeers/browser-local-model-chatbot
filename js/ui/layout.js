@@ -78,8 +78,13 @@ export function buildLayout(root) {
     { class: "app" },
     e.sidebar,
     e.scrim,
-    h("main", { class: "main" }, h("header", { class: "topbar" }, e.openSidebar, e.title, e.modelBar, e.statsToggle), ...Object.values(e.views)),
+    h("main", { class: "main" }, (e.topbar = h("header", { class: "topbar" }, e.openSidebar, e.title, e.modelBar, e.statsToggle)), ...Object.values(e.views)),
   );
+  // The pinned stats bar sits right under the top bar (whose height changes with
+  // the safe area and the model bar), so publish its height as --topbar-h.
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => document.documentElement.style.setProperty("--topbar-h", e.topbar.offsetHeight + "px")).observe(e.topbar);
+  }
   root.replaceChildren(e.app, h("div", { class: "toast", id: "toast", role: "status", hidden: true }));
   return e;
 }

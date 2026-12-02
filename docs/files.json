@@ -10,7 +10,7 @@
    "path": "js/ui/layout.js",
    "summary": "Builds the page skeleton: sidebar, top bar, chat area, page sections.",
    "doc": "components/layout.md",
-   "lines": 96
+   "lines": 101
   },
   {
    "path": "js/ui/chat/message.js",
@@ -28,7 +28,7 @@
    "path": "js/ui/chat/stats-strip.js",
    "summary": "The row of live speed numbers above the chat.",
    "doc": "components/stats-strip.md",
-   "lines": 52
+   "lines": 79
   },
   {
    "path": "js/ui/chat/chat-view.js",
@@ -124,7 +124,7 @@
    "path": "css/app.css",
    "summary": "All default styles (large: prefer css/custom.css).",
    "doc": "CSS_CLASSES.md",
-   "lines": 2369
+   "lines": 2392
   }
  ]
 }
