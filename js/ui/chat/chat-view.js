@@ -187,7 +187,7 @@ let settleTimer = null;
 let touchFollow = false; // following when the touch began
 let touchMovedUp = false; // the touch scrolled up
 const scrollToBottom = (force = true) => {
-  if (!force && (!follow || touchPause)) return;
+  if (!force && (!follow || touchPause || glide)) return;
   const s = scroller();
   s.scrollTop = s.scrollHeight;
   ownScroll = lastTop = s.scrollTop;
@@ -195,7 +195,41 @@ const scrollToBottom = (force = true) => {
   if (force) touchPause = false;
   updateJump();
 };
+// "Latest" button: a quick smooth glide to the bottom (about 0.2–0.5 s, longer
+// for longer distances) that keeps up with text still arriving, then follows.
+// Touching or scrolling during the glide cancels it.
+let glide = null;
+function glideToBottom() {
+  cancelGlide();
+  const s = scroller();
+  const from = s.scrollTop;
+  const dist = s.scrollHeight - s.clientHeight - from;
+  if (dist < 4 || matchMedia("(prefers-reduced-motion: reduce)").matches) return scrollToBottom(true);
+  const ms = Math.min(500, 200 + dist * 0.06);
+  const t0 = performance.now();
+  const ease = (x) => 1 - Math.pow(1 - x, 3);
+  $("jumpLatest").hidden = true;
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / ms);
+    const target = s.scrollHeight - s.clientHeight; // moves while the reply grows
+    s.scrollTop = from + (target - from) * ease(k);
+    ownScroll = lastTop = s.scrollTop;
+    if (k < 1) glide = requestAnimationFrame(step);
+    else {
+      glide = null;
+      touchPause = false;
+      scrollToBottom(true);
+    }
+  };
+  glide = requestAnimationFrame(step);
+}
+function cancelGlide() {
+  if (glide) cancelAnimationFrame(glide);
+  glide = null;
+}
+
 const stopFollowing = () => {
+  cancelGlide();
   follow = false;
   updateJump();
 };
@@ -217,6 +251,10 @@ function watchUserScroll() {
   const onScroll = () => {
     const s = scroller();
     const top = s.scrollTop;
+    if (glide) {
+      lastTop = top;
+      return; // our own glide
+    }
     if (Math.abs(top - ownScroll) < 2) {
       ownScroll = -1; // our own scroll
       lastTop = top;
@@ -243,6 +281,10 @@ function watchUserScroll() {
     "touchstart",
     (e) => {
       if (e.target.closest && e.target.closest(".composer, dialog")) return; // typing, buttons
+      if (glide) {
+        cancelGlide(); // grabbing the page stops the glide where it is
+        follow = false;
+      }
       if (!touchPause) {
         touchFollow = follow;
         touchMovedUp = false;
@@ -257,7 +299,7 @@ function watchUserScroll() {
   window.addEventListener("touchend", endTouch, { passive: true });
   window.addEventListener("touchcancel", endTouch, { passive: true });
   window.addEventListener("keydown", (e) => ["ArrowUp", "PageUp", "Home"].includes(e.key) && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && stopFollowing());
-  $("jumpLatest").onclick = () => scrollToBottom(true);
+  $("jumpLatest").onclick = glideToBottom;
   app.llm.addEventListener("state", updateJump);
 }
 

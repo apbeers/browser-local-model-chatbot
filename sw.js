@@ -12,7 +12,7 @@
 //    A request with ?__default=1 always gets the default file.
 // VERSION and ASSETS are rewritten by tools/build_sw.mjs.
 
-const VERSION = "6a7099d1e617";
+const VERSION = "f8fc3f1cc5cb";
 const ASSETS = [
   "./",
   "index.html",

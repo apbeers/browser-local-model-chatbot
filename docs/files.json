@@ -34,7 +34,7 @@
    "path": "js/ui/chat/chat-view.js",
    "summary": "The chat page: opens chats, sends messages, streams replies.",
    "doc": "components/chat-view.md",
-   "lines": 484
+   "lines": 526
   },
   {
    "path": "js/ui/chat/model-picker.js",
