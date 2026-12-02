@@ -2669,3 +2669,43 @@ dialog:has(.preview-frame) {
 .icon-btn.speaking {
   color: var(--accent);
 }
+
+/* "Latest" button: shown while a reply streams and you've scrolled away */
+.composer {
+  position: relative;
+}
+html.doc-scroll .composer {
+  position: sticky;
+}
+.jump-latest {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  cursor: pointer;
+  z-index: 5;
+}
+.jump-latest[hidden] {
+  display: none;
+}
+.jump-latest svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

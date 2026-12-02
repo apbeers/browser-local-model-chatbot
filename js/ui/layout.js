@@ -67,9 +67,11 @@ export function buildLayout(root) {
   e.micBtn = h("button", { class: "attach-btn mic-btn", type: "button", "aria-label": "Dictate a message", title: "Dictate a message", "aria-pressed": "false", hidden: true, html: icons.mic });
   e.fileInput = h("input", { type: "file", hidden: true, "aria-hidden": "true", tabindex: "-1" });
   e.attachTray = h("div", { class: "attach-tray", hidden: true });
+  e.jumpLatest = h("button", { class: "jump-latest", type: "button", hidden: true, "aria-label": "Jump to the latest text", html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg><span>Latest</span>' });
   e.composer = h(
     "form",
     { class: "composer", autocomplete: "off" },
+    e.jumpLatest,
     e.attachTray,
     h("div", { class: "composer-inner" }, e.toolsSelect, e.attachBtn, e.prompt, e.micBtn, e.sendBtn, e.fileInput),
     h("div", { class: "composer-hint" }, "Runs entirely on this device. Nothing leaves your browser."),

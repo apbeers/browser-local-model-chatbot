@@ -171,33 +171,94 @@ const nearBottom = (px = 120) => {
   const s = scroller();
   return s.scrollHeight - s.scrollTop - s.clientHeight < px;
 };
-// While a reply streams in, the chat follows it only until you scroll: any
-// scroll up (wheel, touch, keys, scrollbar) stops following, and scrolling
-// back to the bottom starts it again.
+// While a reply streams in, the chat follows it only until you scroll. Your
+// scrolling always wins:
+// - touch: auto-scroll pauses the moment a finger touches the screen, and when
+//   the swipe (and its momentum) has settled, following resumes only if you're
+//   at the very bottom;
+// - wheel/trackpad, keys and the scrollbar: any move up stops following, and
+//   scrolling back down to the very bottom resumes it.
+// The "Latest" button jumps back down and follows again.
 let follow = true;
-let autoTop = -1; // scrollTop we set ourselves, to tell our scrolls from the user's
+let lastTop = 0; // where the scroller was after the last scroll we saw
+let ownScroll = -1; // scrollTop we set ourselves (its scroll event is ignored)
+let touchPause = false; // a finger is down, or a swipe is still gliding
+let settleTimer = null;
+let touchFollow = false; // following when the touch began
+let touchMovedUp = false; // the touch scrolled up
 const scrollToBottom = (force = true) => {
-  if (!force && !follow) return;
+  if (!force && (!follow || touchPause)) return;
   const s = scroller();
   s.scrollTop = s.scrollHeight;
-  autoTop = s.scrollTop;
+  ownScroll = lastTop = s.scrollTop;
   follow = true;
+  if (force) touchPause = false;
+  updateJump();
 };
+const stopFollowing = () => {
+  follow = false;
+  updateJump();
+};
+function updateJump() {
+  const b = $("jumpLatest");
+  if (b) b.hidden = follow || app.llm.state !== "generating";
+}
+// After a touch: wait until scrolling stops, then follow only if at the bottom.
+function settleSoon() {
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(() => {
+    touchPause = false;
+    // A tap (no scrolling up) changes nothing; after a swipe, follow only at the bottom.
+    follow = (touchFollow && !touchMovedUp) || nearBottom(60);
+    updateJump();
+  }, 180);
+}
 function watchUserScroll() {
-  const stop = () => (follow = false);
   const onScroll = () => {
     const s = scroller();
-    if (nearBottom(40)) follow = true;
-    else if (s.scrollTop < autoTop - 4) follow = false;
-    autoTop = Math.min(autoTop, s.scrollTop);
+    const top = s.scrollTop;
+    if (Math.abs(top - ownScroll) < 2) {
+      ownScroll = -1; // our own scroll
+      lastTop = top;
+      return;
+    }
+    if (touchPause) {
+      if (top < lastTop - 1) {
+        touchMovedUp = true;
+        stopFollowing();
+      }
+      if (settleTimer) settleSoon(); // still gliding after the finger lifted
+    } else if (top < lastTop - 1) stopFollowing();
+    else if (top > lastTop && nearBottom(8)) {
+      follow = true;
+      updateJump();
+    }
+    lastTop = top;
   };
   for (const target of [window, $("messages")]) {
-    target.addEventListener("wheel", (e) => e.deltaY < 0 && stop(), { passive: true });
-    target.addEventListener("touchmove", stop, { passive: true });
+    target.addEventListener("wheel", (e) => e.deltaY < 0 && stopFollowing(), { passive: true });
     target.addEventListener("scroll", onScroll, { passive: true });
   }
-  window.addEventListener("touchend", () => nearBottom(40) && (follow = true), { passive: true });
-  window.addEventListener("keydown", (e) => ["ArrowUp", "PageUp", "Home"].includes(e.key) && e.target === document.body && stop());
+  window.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.target.closest && e.target.closest(".composer, dialog")) return; // typing, buttons
+      if (!touchPause) {
+        touchFollow = follow;
+        touchMovedUp = false;
+      }
+      touchPause = true;
+      clearTimeout(settleTimer);
+      settleTimer = null;
+    },
+    { passive: true },
+  );
+  const endTouch = () => touchPause && settleSoon();
+  window.addEventListener("touchend", endTouch, { passive: true });
+  window.addEventListener("touchcancel", endTouch, { passive: true });
+  window.addEventListener("keydown", (e) => ["ArrowUp", "PageUp", "Home"].includes(e.key) && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && stopFollowing());
+  $("jumpLatest").onclick = () => scrollToBottom(true);
+  app.llm.addEventListener("state", updateJump);
 }
 
 async function ensureModel() {
